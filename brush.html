@@ -1,528 +1,2191 @@
-<html><head>
-<meta charset="UTF-8">
-  <meta name="description" content="INKREALM TEXt Brush: A creative app that lets you draw with text, customize fonts, and take notes.">
-  <meta name="keywords" content="text drawing, digital art, notepad, font customization, creative app, web app">
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="description" content="INKREALM Text Brush: GPU Signed Distance Field (SDF) typography brush, custom fonts, tactile ink effects, and notepad." />
+  <meta name="keywords" content="text drawing, SDF typography, digital art, notepad, font customization, creative app, webgl, inkrealm" />
   <meta property="tiktok:app_id" content="@twoskinnygirls" />
-<meta name="twitter:site" content="@inkrealm" />
-<meta name="slack-app-id" content="f060RUD44R3" />
+  <meta name="twitter:site" content="@inkrealm" />
+  <meta name="slack-app-id" content="f060RUD44R3" />
 
-  <link rel="shortcut icon" href="./Images//favicon.ico" />
-  
-	 <link rel="stylesheet" href="https://github.com/ghostm68/inktwo/tree/8cf86524a8f511774407e2218e7739c2af652e19/soviet-program"> 
-<title>INKREALM TEXt Brush </title>
-  	
-<style>
-  body, html {
-    margin: 0;
-    padding: 0;
-    height: 100%;
-    overflow: hidden;
-    font-family: Arial, sans-serif;
-    background-color: #f0f0f0;
-  }
-  #canvas {
-    width: 100%;
-    height: 100%;
-    touch-action: none;
-    background-color: white;
-    box-shadow: 0 0 10px rgba(0,0,0,0.1);
-  }
-  #controls {
-    position: fixed;
-    top: 10px;
-    left: 10px;
-    background: rgba(255, 255, 255, 0.9);
-    padding: 15px;
-    border-radius: 10px;
-    box-shadow: 0 2px 10px rgba(0,0,0,0.1);
-    width: 280px;
-    max-height: 90vh;
-    overflow-y: auto;
-  }
-  #textInput {
-    width: 100%;
-    margin-bottom: 10px;
-    padding: 5px;
-    border: 1px solid #ccc;
-    border-radius: 5px;
-    box-sizing: border-box;
-  }
-  .btn {
-    padding: 8px 15px;
-    margin-right: 5px;
-    margin-bottom: 5px;
-    cursor: pointer;
-    border: none;
-    border-radius: 5px;
-    background-color: #f0f0f0;
-    transition: background-color 0.3s, color 0.3s;
-  }
-  .btn:hover {
-    background-color: #e0e0e0;
-  }
- .active {
-  background-color: #ff3333; /* Changed from #007bff to red */
-  color: white;
-}
-  }
-  .slider-container {
-    margin-bottom: 10px;
-  }
-  .slider-container label {
-    display: inline-block;
-    width: 100px;
-  }
-  input[type="range"] {
-    width: 150px;
-    vertical-align: middle;
-  }
-  #colorPicker {
-    vertical-align: middle;
-    margin-right: 10px;
-  }
-  #template {
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
-    font-size: 100px;
-    color: #ddd;
-    pointer-events: none;
-    user-select: none;
-  }
-  #notepad {
-    width: 100%;
-    height: 150px;
-    margin-top: 15px;
-    padding: 10px;
-    border: 1px solid #ccc;
-    border-radius: 5px;
-    resize: vertical;
-    font-family: 'Courier New', Courier, monospace;
-    font-size: 14px;
-    background-color: #2c2c2c;
-    color: #e0e0e0;
-    box-shadow: inset 0 1px 3px rgba(0,0,0,0.1);
-  }
-  #fontSelect, #notepadFont {
-    width: 100%;
-    margin-bottom: 10px;
-    padding: 5px;
-    border: 1px solid #ccc;
-    border-radius: 5px;
-    box-sizing: border-box;
-  }
-  #notepadControls {
-    margin-top: 10px;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-  }
-  #notepadControls > * {
-    margin-right: 5px;
-    margin-bottom: 5px;
-  }
-	#how-to-use {
-  margin-top: 15px;
-  background-image: url('https://media.tenor.com/mlek86bUTrMAAAAM/pattern-abstract.gif'); 
-  background-repeat: no-repeat; 
-  background-size: cover; 
-  background-position: center; 
-  padding: 5px; /* Very minimal padding */
-  width: 280px;
-  font-size: 8px; /* Really small font */
-  font-weight: bold; 
-  font-style: italic; 
-  color: red; /* White text to contrast */
-}
+  <link rel="shortcut icon" href="./Images/favicon.ico" />
+  <title>INKREALM // SDF Text Brush</title>
 
-#how-to-use ul {
-  list-style-type: none; /* Remove list bullets */
-  margin-left: 0; 
-  padding: 0;
-}
+  <style>
+    /* Custom Soviet / Retro Ac437 Fonts */
+    @font-face {
+      font-family: 'Ac437 Mindset-2y';
+      src: url('soviet-program/Ac437_Mindset-2y.ttf') format('truetype');
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Ac437 IBM CGA';
+      src: url('soviet-program/Ac437_IBM_CGA.ttf') format('truetype');
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Ac437 EverexME 7x8';
+      src: url('soviet-program/Ac437_EverexME_7x8.ttf') format('truetype');
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Ac437 IBM BIOS';
+      src: url('soviet-program/Ac437_IBM_BIOS.ttf') format('truetype');
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Ac437 HP 150';
+      src: url('soviet-program/Ac437_HP_150_re.ttf') format('truetype');
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Ac437 IBM MDA';
+      src: url('soviet-program/Ac437_IBM_MDA.ttf') format('truetype');
+      font-display: swap;
+    }
 
-#how-to-use li {
-  margin-bottom: 3px;  /* Space between list items */
-}
-/* Style for range sliders to make them red */
-input[type="range"] {
-  width: 150px;
-  vertical-align: middle;
-  -webkit-appearance: none;
-  height: 6px;
-  background: #ddd;
-  border-radius: 3px;
-  outline: none;
-}
+    :root {
+      --accent: #ff3333;
+      --accent-hover: #e62626;
+      --accent-soft: rgba(255, 51, 51, 0.16);
+      --panel-bg: rgba(18, 19, 23, 0.88);
+      --panel-border: rgba(255, 255, 255, 0.1);
+      --surface: rgba(255, 255, 255, 0.06);
+      --surface-hover: rgba(255, 255, 255, 0.12);
+      --text-main: #f3f4f6;
+      --text-muted: #9ca3af;
+      --radius-lg: 16px;
+      --radius-md: 10px;
+      --radius-sm: 8px;
+      --shadow: 0 12px 36px rgba(0, 0, 0, 0.28);
+      --font-ui: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    }
 
-/* Webkit browsers (Chrome, Safari, newer Edge) */
-input[type="range"]::-webkit-slider-thumb {
-  -webkit-appearance: none;
-  width: 18px;
-  height: 18px;
-  border-radius: 50%;
-  background: #ff3333; /* Red thumb */
-  cursor: pointer;
-  border: 2px solid white;
-  box-shadow: 0 0 2px rgba(0,0,0,0.3);
-}
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
 
-/* Firefox */
-input[type="range"]::-moz-range-thumb {
-  width: 18px;
-  height: 18px;
-  border-radius: 50%;
-  background: #ff3333; /* Red thumb */
-  cursor: pointer;
-  border: 2px solid white;
-  box-shadow: 0 0 2px rgba(0,0,0,0.3);
-}
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      font-family: var(--font-ui);
+      background: #111216;
+      color: var(--text-main);
+      user-select: none;
+    }
 
-/* Track styling */
-input[type="range"]::-webkit-slider-runnable-track {
-  height: 6px;
-  background: #ddd;
-  border-radius: 3px;
-}
+    /* Fullscreen WebGL Canvas */
+    #canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: crosshair;
+      display: block;
+    }
 
-input[type="range"]::-moz-range-track {
-  height: 6px;
-  background: #ddd;
-  border-radius: 3px;
-}	
-  @font-face {
-  font-family: 'Ac437 Mindset-2y';
-  src: url('soviet-program/Ac437_Mindset-2y.ttf') format('truetype');
-}
+    /* Subtle Center Watermark */
+    #template {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-size: clamp(48px, 11vw, 128px);
+      color: rgba(128, 128, 128, 0.14);
+      pointer-events: none;
+      user-select: none;
+      white-space: nowrap;
+      max-width: 90vw;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      z-index: 1;
+      transition: opacity 0.25s ease;
+    }
+    #template.hidden {
+      opacity: 0;
+    }
 
-@font-face {
-  font-family: 'Ac437 IBM CGA';
-  src: url('soviet-program/Ac437_IBM_CGA.ttf') format('truetype');
-}
+    /* Floating Top Bar */
+    .topbar {
+      position: fixed;
+      top: max(12px, env(safe-area-inset-top));
+      left: 12px;
+      right: 12px;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      pointer-events: none;
+    }
 
-@font-face {
-  font-family: 'Ac437 EverexME 7x8';
-  src: url('soviet-program/Ac437_EverexME_7x8.ttf') format('truetype');
-}
+    .bar-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px;
+      background: var(--panel-bg);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--panel-border);
+      border-radius: 14px;
+      box-shadow: var(--shadow);
+      pointer-events: auto;
+    }
 
-@font-face {
-  font-family: 'Ac437 IBM BIOS';
-  src: url('soviet-program/Ac437_IBM_BIOS.ttf') format('truetype');
-}
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 0 8px 0 6px;
+      font-weight: 700;
+      font-size: 13px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
 
-@font-face {
-  font-family: 'Ac437 HP 150';
-  src: url('soviet-program/Ac437_HP_150_re.ttf') format('truetype');
-}
+    .brand-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 10px var(--accent);
+    }
 
-@font-face {
-  font-family: 'Ac437 IBM MDA';
-  src: url('soviet-program/Ac437_IBM_MDA.ttf') format('truetype');
-}
-</style>
+    .sdf-badge {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 6px;
+      background: var(--accent-soft);
+      color: #ff6b6b;
+      letter-spacing: 0.06em;
+    }
+
+    .icon-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      height: 36px;
+      min-width: 36px;
+      padding: 0 10px;
+      border: 1px solid transparent;
+      border-radius: 9px;
+      background: transparent;
+      color: var(--text-main);
+      font-family: var(--font-ui);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+    }
+
+    .icon-btn:hover {
+      background: var(--surface-hover);
+    }
+
+    .icon-btn:active {
+      transform: scale(0.96);
+    }
+
+    .icon-btn.active {
+      background: var(--accent);
+      color: #fff;
+      box-shadow: 0 2px 12px rgba(255, 51, 51, 0.35);
+    }
+
+    .icon-btn:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+      pointer-events: none;
+    }
+
+    .icon-btn svg {
+      width: 17px;
+      height: 17px;
+      flex-shrink: 0;
+    }
+
+    .divider-v {
+      width: 1px;
+      height: 22px;
+      background: var(--panel-border);
+      margin: 0 2px;
+    }
+
+    /* Studio Drawer (Left Panel on Desktop / Bottom Sheet on Mobile) */
+    #studioPanel {
+      position: fixed;
+      top: 68px;
+      left: 12px;
+      bottom: 12px;
+      width: 332px;
+      max-height: calc(100dvh - 80px);
+      z-index: 15;
+      display: flex;
+      flex-direction: column;
+      background: var(--panel-bg);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--panel-border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease;
+    }
+
+    #studioPanel.collapsed {
+      transform: translateX(-115%);
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .panel-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 4px;
+      padding: 8px;
+      border-bottom: 1px solid var(--panel-border);
+      background: rgba(0, 0, 0, 0.2);
+      flex-shrink: 0;
+    }
+
+    .tab-btn {
+      height: 36px;
+      border: none;
+      border-radius: 9px;
+      background: transparent;
+      color: var(--text-muted);
+      font-family: var(--font-ui);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .tab-btn:hover {
+      color: var(--text-main);
+      background: var(--surface);
+    }
+
+    .tab-btn.active {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .panel-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(255,255,255,0.2) transparent;
+    }
+
+    .tab-pane {
+      display: none;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .tab-pane.active {
+      display: flex;
+    }
+
+    /* Form Controls */
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .field-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+    }
+
+    .field-val {
+      color: var(--text-main);
+      font-variant-numeric: tabular-nums;
+      font-weight: 700;
+    }
+
+    input[type="text"],
+    select {
+      width: 100%;
+      height: 40px;
+      padding: 0 12px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--panel-border);
+      background: rgba(0, 0, 0, 0.35);
+      color: var(--text-main);
+      font-family: var(--font-ui);
+      font-size: 14px;
+      outline: none;
+      transition: border-color 0.15s ease;
+    }
+
+    input[type="text"]:focus,
+    select:focus,
+    textarea:focus {
+      border-color: var(--accent);
+    }
+
+    select option, select optgroup {
+      background: #18191e;
+      color: #f3f4f6;
+    }
+
+    /* Color Swatches & Picker */
+    .color-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    input[type="color"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 36px;
+      height: 36px;
+      border: 2px solid var(--panel-border);
+      border-radius: 9px;
+      background: none;
+      padding: 0;
+      cursor: pointer;
+      overflow: hidden;
+    }
+
+    input[type="color"]::-webkit-color-swatch-wrapper {
+      padding: 0;
+    }
+
+    input[type="color"]::-webkit-color-swatch {
+      border: none;
+      border-radius: 6px;
+    }
+
+    .swatch {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.2);
+      cursor: pointer;
+      transition: transform 0.12s ease, border-color 0.12s ease;
+    }
+
+    .swatch:hover {
+      transform: scale(1.12);
+    }
+
+    .swatch.active {
+      border-color: var(--accent);
+      transform: scale(1.12);
+    }
+
+    /* Range Sliders */
+    input[type="range"] {
+      width: 100%;
+      height: 6px;
+      -webkit-appearance: none;
+      appearance: none;
+      background: rgba(255, 255, 255, 0.14);
+      border-radius: 999px;
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--accent);
+      border: 2px solid #fff;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
+      cursor: pointer;
+      transition: transform 0.12s ease;
+    }
+
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.12);
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--accent);
+      border: 2px solid #fff;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
+      cursor: pointer;
+    }
+
+    /* Segmented Chips & Toggles */
+    .chip-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    .chip-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .chip-btn {
+      padding: 8px 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--panel-border);
+      background: var(--surface);
+      color: var(--text-main);
+      font-family: var(--font-ui);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      text-align: center;
+    }
+
+    .chip-btn:hover {
+      background: var(--surface-hover);
+    }
+
+    .chip-btn.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 10px;
+      background: var(--surface);
+      border-radius: var(--radius-md);
+      font-size: 13px;
+      font-weight: 500;
+    }
+
+    .switch {
+      position: relative;
+      width: 40px;
+      height: 22px;
+      display: inline-block;
+    }
+
+    .switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .switch-slider {
+      position: absolute;
+      inset: 0;
+      background: rgba(255, 255, 255, 0.18);
+      border-radius: 999px;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    .switch-slider::before {
+      content: "";
+      position: absolute;
+      width: 16px;
+      height: 16px;
+      left: 3px;
+      bottom: 3px;
+      background: #fff;
+      border-radius: 50%;
+      transition: 0.2s;
+    }
+
+    .switch input:checked + .switch-slider {
+      background: var(--accent);
+    }
+
+    .switch input:checked + .switch-slider::before {
+      transform: translateX(18px);
+    }
+
+    /* Notepad */
+    .notepad-toolbar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .tool-pill {
+      height: 34px;
+      min-width: 34px;
+      padding: 0 10px;
+      border-radius: 8px;
+      border: 1px solid var(--panel-border);
+      background: var(--surface);
+      color: var(--text-main);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .tool-pill:hover {
+      background: var(--surface-hover);
+    }
+
+    .tool-pill.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    #notepad {
+      width: 100%;
+      min-height: 200px;
+      flex: 1;
+      padding: 12px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--panel-border);
+      background: #141519;
+      color: #e5e7eb;
+      font-family: 'Courier New', Courier, monospace;
+      font-size: 14px;
+      line-height: 1.55;
+      resize: vertical;
+      outline: none;
+      user-select: text;
+    }
+
+    .action-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .btn-primary {
+      width: 100%;
+      height: 38px;
+      border: none;
+      border-radius: var(--radius-md);
+      background: var(--accent);
+      color: #fff;
+      font-family: var(--font-ui);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-hover);
+    }
+
+    .btn-secondary {
+      height: 38px;
+      border: 1px solid var(--panel-border);
+      border-radius: var(--radius-md);
+      background: var(--surface);
+      color: var(--text-main);
+      font-family: var(--font-ui);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+
+    .btn-secondary:hover {
+      background: var(--surface-hover);
+    }
+
+    .meta-note {
+      font-size: 11px;
+      color: var(--text-muted);
+      line-height: 1.45;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.04);
+      border-left: 2px solid var(--accent);
+    }
+
+    /* Guide Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(0, 0, 0, 0.62);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 440px;
+      background: #16171d;
+      border: 1px solid var(--panel-border);
+      border-radius: 18px;
+      padding: 20px;
+      box-shadow: var(--shadow);
+      color: var(--text-main);
+    }
+
+    .modal-card h2 {
+      margin: 0 0 12px;
+      font-size: 17px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .modal-list {
+      list-style: none;
+      padding: 0;
+      margin: 0 0 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      font-size: 13.5px;
+      line-height: 1.5;
+      color: #d1d5db;
+    }
+
+    .modal-list strong {
+      color: #fff;
+    }
+
+    /* Toast Notification */
+    #toast {
+      position: fixed;
+      bottom: max(18px, env(safe-area-inset-bottom));
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      z-index: 40;
+      padding: 8px 16px;
+      border-radius: 999px;
+      background: rgba(18, 19, 23, 0.92);
+      border: 1px solid var(--panel-border);
+      color: #fff;
+      font-size: 13px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+
+    #toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Mobile Bottom-Sheet Responsive Layout */
+    .mobile-handle {
+      display: none;
+    }
+
+    @media (max-width: 768px) {
+      .brand-title,
+      .btn-label {
+        display: none;
+      }
+
+      .icon-btn {
+        padding: 0 8px;
+      }
+
+      #studioPanel {
+        top: auto;
+        left: 8px;
+        right: 8px;
+        bottom: max(8px, env(safe-area-inset-bottom));
+        width: auto;
+        max-height: 62dvh;
+        border-radius: 20px;
+      }
+
+      #studioPanel.collapsed {
+        transform: translateY(115%);
+      }
+
+      .mobile-handle {
+        display: flex;
+        justify-content: center;
+        padding: 8px 0 2px;
+        cursor: pointer;
+      }
+
+      .mobile-handle span {
+        width: 40px;
+        height: 4px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.25);
+      }
+    }
+  </style>
 </head>
 <body>
-<div id="template">inkrealm</div>
-<canvas id="canvas"></canvas>
-<div id="controls">
-  <input type="text" id="textInput" placeholder="Enter text to draw" value="inkrealm">
-  <select id="fontSelect">
-    <option value="Arial">Arial</option>
-    <option value="Helvetica">Helvetica</option>
-    <option value="Times New Roman">Times New Roman</option>
-    <option value="Courier New">Courier New</option>
-    <option value="Verdana">Verdana</option>
-    <option value="Georgia">Georgia</option>
-    <option value="Palatino">Palatino</option>
-    <option value="Garamond">Garamond</option>
-    <option value="Bookman">Bookman</option>
-    <option value="Comic Sans MS">Comic Sans MS</option>
-    <option value="Trebuchet MS">Trebuchet MS</option>
-    <option value="Arial Black">Arial Black</option>
-    <option value="Impact">Impact</option>
-      <option value="Ac437 Mindset-2y">Ac437 Mindset-2y</option>
-  <option value="Ac437 IBM CGA">Ac437 IBM CGA</option>
-  <option value="Ac437 EverexME 7x8">Ac437 EverexME 7x8</option>
-  <option value="Ac437 IBM BIOS">Ac437 IBM BIOS</option>
-  <option value="Ac437 HP 150">Ac437 HP 150</option>
-  <option value="Ac437 IBM MDA">Ac437 IBM MDA</option>
-  </select>
-  <div class="slider-container">
-    <label for="colorPicker">Color:</label>
-    <input type="color" id="colorPicker" value="#000000">
-  </div>
-  <div class="slider-container">
-    <label for="sizeSlider">Size:</label>
-    <input type="range" id="sizeSlider" min="10" max="50" value="20">
-    <span id="sizeValue">20</span>
-  </div>
-  <div class="slider-container">
-    <label for="spacingSlider">Spacing:</label>
-    <input type="range" id="spacingSlider" min="1" max="50" value="10">
-    <span id="spacingValue">10</span>
-  </div>
-  <button id="drawBtn" class="btn active">Draw</button>
-  <button id="eraseBtn" class="btn">Erase</button>
-  <button id="clearBtn" class="btn">Clear All</button>
-  <button id="saveBtn" class="btn">Save</button>
-     <div id="how-to-use">
-      <h3>How To Use</h3>
-      <ul>
-        <li><strong>Brush Menu:</strong>  Type letters in the text box to create unique brush styles. The currently typed letter will be used to draw.</li>
-        <li><strong>Saving Your Work:</strong>  Click the "Save" button to download your artwork as a PNG image. </li>
-      </ul>
+  <div id="template">inkrealm</div>
+  <canvas id="canvas"></canvas>
+
+  <!-- Floating Top Toolbar -->
+  <header class="topbar">
+    <div class="bar-group">
+      <button id="togglePanelBtn" class="icon-btn active" title="Toggle Studio Panel" aria-label="Toggle Studio Panel">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="14" y2="18"/>
+        </svg>
+      </button>
+      <div class="brand">
+        <span class="brand-dot"></span>
+        <span class="brand-title">INKREALM</span>
+        <span class="sdf-badge">GPU SDF</span>
+      </div>
     </div>
-  <div id="notepadControls">
-    <button id="boldBtn" class="btn">B</button>
-    <button id="italicBtn" class="btn"><i>I</i></button>
-    <button id="underlineBtn" class="btn"><u>U</u></button>
-    <input type="color" id="notepadColor" value="#e0e0e0">
-    <select id="notepadFont">
-      <option value="Courier New">Courier New</option>
-      <option value="Arial">Arial</option>
-      <option value="Times New Roman">Times New Roman</option>
-      <option value="Georgia">Georgia</option>
-        <option value="Ac437 Mindset-2y">Ac437 Mindset-2y</option>
-  <option value="Ac437 IBM CGA">Ac437 IBM CGA</option>
-  <option value="Ac437 EverexME 7x8">Ac437 EverexME 7x8</option>
-  <option value="Ac437 IBM BIOS">Ac437 IBM BIOS</option>
-  <option value="Ac437 HP 150">Ac437 HP 150</option>
-  <option value="Ac437 IBM MDA">Ac437 IBM MDA</option>
-    </select>
-    <button id="saveNotepadBtn" class="btn">Save Text</button>
-    <input type="file" id="uploadNotepadBtn" accept=".txt" style="display: none;">
-    <button id="uploadNotepadTrigger" class="btn">Upload Text</button>
+
+    <div class="bar-group">
+      <button id="drawBtn" class="icon-btn active" title="Draw (B)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 19l7-7 3 3-7 7-3-3z"/><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/>
+        </svg>
+        <span class="btn-label">Draw</span>
+      </button>
+      <button id="eraseBtn" class="icon-btn" title="Erase (E)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M20 20H7L3 16c-.8-.8-.8-2 0-2.8L13.4 2.8c.8-.8 2-.8 2.8 0L21 7.6c.8.8.8 2 0 2.8L11.4 20"/>
+        </svg>
+        <span class="btn-label">Erase</span>
+      </button>
+
+      <div class="divider-v"></div>
+
+      <button id="undoBtn" class="icon-btn" title="Undo (Ctrl+Z)" disabled>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="9 14 4 9 9 4"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/>
+        </svg>
+      </button>
+      <button id="redoBtn" class="icon-btn" title="Redo (Ctrl+Y)" disabled>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="15 14 20 9 15 4"/><path d="M4 20v-7a4 4 0 0 1 4-4h12"/>
+        </svg>
+      </button>
+      <button id="clearBtn" class="icon-btn" title="Clear Canvas">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/>
+        </svg>
+      </button>
+
+      <div class="divider-v"></div>
+
+      <button id="saveBtn" class="icon-btn" title="Save PNG">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
+        </svg>
+        <span class="btn-label">Save</span>
+      </button>
+      <button id="helpBtn" class="icon-btn" title="Guide">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- Studio Control Panel -->
+  <aside id="studioPanel">
+    <div class="mobile-handle" id="mobileHandle" title="Close Panel"><span></span></div>
+
+    <div class="panel-tabs">
+      <button class="tab-btn active" data-tab="brush">Brush</button>
+      <button class="tab-btn" data-tab="sdf">SDF FX</button>
+      <button class="tab-btn" data-tab="notepad">Notepad</button>
+    </div>
+
+    <div class="panel-body">
+      <!-- TAB 1: BRUSH -->
+      <div id="tab-brush" class="tab-pane active">
+        <div class="field">
+          <div class="field-header"><span>Brush Text</span></div>
+          <input type="text" id="textInput" placeholder="Type words or symbols..." value="inkrealm" autocomplete="off" />
+        </div>
+
+        <div class="field">
+          <div class="field-header"><span>Typeface</span></div>
+          <select id="fontSelect">
+            <optgroup label="Soviet / Retro Ac437">
+              <option value="Ac437 IBM BIOS">Ac437 IBM BIOS</option>
+              <option value="Ac437 IBM CGA">Ac437 IBM CGA</option>
+              <option value="Ac437 IBM MDA">Ac437 IBM MDA</option>
+              <option value="Ac437 Mindset-2y">Ac437 Mindset-2y</option>
+              <option value="Ac437 EverexME 7x8">Ac437 EverexME 7x8</option>
+              <option value="Ac437 HP 150">Ac437 HP 150</option>
+            </optgroup>
+            <optgroup label="Classic & Display">
+              <option value="Arial" selected>Arial</option>
+              <option value="Helvetica">Helvetica</option>
+              <option value="Times New Roman">Times New Roman</option>
+              <option value="Courier New">Courier New</option>
+              <option value="Georgia">Georgia</option>
+              <option value="Garamond">Garamond</option>
+              <option value="Palatino">Palatino</option>
+              <option value="Bookman">Bookman</option>
+              <option value="Verdana">Verdana</option>
+              <option value="Trebuchet MS">Trebuchet MS</option>
+              <option value="Arial Black">Arial Black</option>
+              <option value="Impact">Impact</option>
+              <option value="Comic Sans MS">Comic Sans MS</option>
+            </optgroup>
+          </select>
+        </div>
+
+        <div class="field">
+          <div class="field-header"><span>Ink Color</span></div>
+          <div class="color-row">
+            <input type="color" id="colorPicker" value="#111111" aria-label="Ink Color" />
+            <button class="swatch active" data-color="#111111" style="background:#111111" title="Obsidian Ink"></button>
+            <button class="swatch" data-color="#ff3333" style="background:#ff3333" title="Inkrealm Crimson"></button>
+            <button class="swatch" data-color="#1d4ed8" style="background:#1d4ed8" title="Cobalt"></button>
+            <button class="swatch" data-color="#00e676" style="background:#00e676" title="CRT Phosphor"></button>
+            <button class="swatch" data-color="#f59e0b" style="background:#f59e0b" title="Amber"></button>
+            <button class="swatch" data-color="#f8fafc" style="background:#f8fafc" title="Chalk White"></button>
+          </div>
+        </div>
+
+        <div class="field">
+          <div class="field-header">
+            <span>Size</span>
+            <span class="field-val"><span id="sizeValue">32</span>px</span>
+          </div>
+          <input type="range" id="sizeSlider" min="10" max="180" value="32" />
+        </div>
+
+        <div class="field">
+          <div class="field-header">
+            <span>Spacing</span>
+            <span class="field-val"><span id="spacingValue">22</span>px</span>
+          </div>
+          <input type="range" id="spacingSlider" min="4" max="140" value="22" />
+        </div>
+
+        <div class="field">
+          <div class="field-header"><span>Canvas Surface</span></div>
+          <div class="chip-grid" id="surfacePicker">
+            <button class="chip-btn active" data-surface="white">White</button>
+            <button class="chip-btn" data-surface="cream">Archival</button>
+            <button class="chip-btn" data-surface="dark">Darkroom</button>
+          </div>
+        </div>
+
+        <label class="toggle-row">
+          <span>Follow Stroke Angle</span>
+          <span class="switch">
+            <input type="checkbox" id="rotateToggle" checked />
+            <span class="switch-slider"></span>
+          </span>
+        </label>
+
+        <label class="toggle-row">
+          <span>Show Center Watermark</span>
+          <span class="switch">
+            <input type="checkbox" id="watermarkToggle" checked />
+            <span class="switch-slider"></span>
+          </span>
+        </label>
+      </div>
+
+      <!-- TAB 2: GPU SDF SHADER FX -->
+      <div id="tab-sdf" class="tab-pane">
+        <div class="meta-note">
+          <strong>Live GPU Shader:</strong> Adjusting any SDF control below updates your entire artwork instantly with razor-sharp edges at any size.
+        </div>
+
+        <div class="field">
+          <div class="field-header"><span>SDF Presets</span></div>
+          <div class="chip-wrap" id="presetBar">
+            <button class="chip-btn active" data-preset="crisp">Crisp Ink</button>
+            <button class="chip-btn" data-preset="bleed">Analog Bleed</button>
+            <button class="chip-btn" data-preset="glow">CRT Glow</button>
+            <button class="chip-btn" data-preset="outline">Outline Stamp</button>
+            <button class="chip-btn" data-preset="heavy">Heavy Press</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <div class="field-header">
+            <span>Ink Weight</span>
+            <span class="field-val" id="weightValue">0.00</span>
+          </div>
+          <input type="range" id="weightSlider" min="-15" max="18" value="0" />
+        </div>
+
+        <div class="field">
+          <div class="field-header">
+            <span>Tactile Ink Bleed</span>
+            <span class="field-val"><span id="bleedValue">0</span>%</span>
+          </div>
+          <input type="range" id="bleedSlider" min="0" max="100" value="0" />
+        </div>
+
+        <div class="field">
+          <div class="field-header">
+            <span>Glow / Halo</span>
+            <span class="field-val"><span id="glowValue">0</span>%</span>
+          </div>
+          <input type="range" id="glowSlider" min="0" max="100" value="0" />
+        </div>
+
+        <div class="field">
+          <div class="field-header"><span>Glow Color</span></div>
+          <div class="color-row">
+            <input type="color" id="glowColorPicker" value="#ff3333" aria-label="Glow Color" />
+            <button class="swatch" data-glow="#ff3333" style="background:#ff3333"></button>
+            <button class="swatch" data-glow="#00ff88" style="background:#00ff88"></button>
+            <button class="swatch" data-glow="#38bdf8" style="background:#38bdf8"></button>
+            <button class="swatch" data-glow="#facc15" style="background:#facc15"></button>
+            <button class="swatch" data-glow="#e879f9" style="background:#e879f9"></button>
+          </div>
+        </div>
+
+        <div class="field">
+          <div class="field-header">
+            <span>SDF Outline</span>
+            <span class="field-val"><span id="outlineValue">0</span>%</span>
+          </div>
+          <input type="range" id="outlineSlider" min="0" max="100" value="0" />
+        </div>
+
+        <div class="field">
+          <div class="field-header"><span>Outline Color</span></div>
+          <div class="color-row">
+            <input type="color" id="outlineColorPicker" value="#ff3333" aria-label="Outline Color" />
+            <button class="swatch" data-outline="#ff3333" style="background:#ff3333"></button>
+            <button class="swatch" data-outline="#111111" style="background:#111111"></button>
+            <button class="swatch" data-outline="#ffffff" style="background:#ffffff"></button>
+            <button class="swatch" data-outline="#38bdf8" style="background:#38bdf8"></button>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 3: NOTEPAD -->
+      <div id="tab-notepad" class="tab-pane">
+        <div class="notepad-toolbar">
+          <button id="boldBtn" class="tool-pill" title="Bold">B</button>
+          <button id="italicBtn" class="tool-pill" title="Italic"><i>I</i></button>
+          <button id="underlineBtn" class="tool-pill" title="Underline"><u>U</u></button>
+          <input type="color" id="notepadColor" value="#e5e7eb" title="Text Color" />
+        </div>
+
+        <select id="notepadFont" aria-label="Notepad Font">
+          <optgroup label="Soviet / Retro Ac437">
+            <option value="Ac437 IBM BIOS">Ac437 IBM BIOS</option>
+            <option value="Ac437 IBM CGA">Ac437 IBM CGA</option>
+            <option value="Ac437 IBM MDA">Ac437 IBM MDA</option>
+            <option value="Ac437 Mindset-2y">Ac437 Mindset-2y</option>
+            <option value="Ac437 EverexME 7x8">Ac437 EverexME 7x8</option>
+            <option value="Ac437 HP 150">Ac437 HP 150</option>
+          </optgroup>
+          <optgroup label="Classic">
+            <option value="Courier New" selected>Courier New</option>
+            <option value="Arial">Arial</option>
+            <option value="Times New Roman">Times New Roman</option>
+            <option value="Georgia">Georgia</option>
+          </optgroup>
+        </select>
+
+        <textarea id="notepad" placeholder="Draft poems, phrases, or brush strings here..."></textarea>
+
+        <button id="sendToBrushBtn" class="btn-primary">Use Notepad Text as Brush</button>
+
+        <div class="action-row">
+          <button id="saveNotepadBtn" class="btn-secondary">Save .TXT</button>
+          <button id="uploadNotepadTrigger" class="btn-secondary">Upload .TXT</button>
+          <input type="file" id="uploadNotepadBtn" accept=".txt" style="display: none;" />
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Readable Guide Modal -->
+  <div id="guideModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="guideTitle">
+    <div class="modal-card">
+      <h2 id="guideTitle">
+        <span>How to Use INKREALM SDF Brush</span>
+        <button id="closeGuideBtn" class="icon-btn" aria-label="Close">&times;</button>
+      </h2>
+      <ul class="modal-list">
+        <li><strong>Draw with Typography:</strong> Type any word or sentence in the <em>Brush</em> tab and drag across the canvas. Tap once to stamp a single character.</li>
+        <li><strong>GPU SDF Shaders:</strong> Open the <em>SDF FX</em> tab to try <strong>Analog Bleed</strong>, <strong>CRT Glow</strong>, <strong>Outlines</strong>, and <strong>Ink Weight</strong>. Effects apply live to everything on the canvas—even after you draw.</li>
+        <li><strong>Surface Modes:</strong> Switch between <em>White</em>, <em>Archival Cream</em>, and <em>Darkroom</em> (ideal for glowing neon typography).</li>
+        <li><strong>Notepad Integration:</strong> Notes auto-save in your browser. Tap <em>Use Notepad Text as Brush</em> to paint directly with your writing.</li>
+        <li><strong>Shortcuts:</strong> <strong>B</strong> Draw, <strong>E</strong> Erase, <strong>Ctrl/Cmd+Z</strong> Undo, <strong>Ctrl/Cmd+Shift+Z</strong> Redo.</li>
+      </ul>
+      <button id="closeGuideFooter" class="btn-primary">Start Drawing</button>
+    </div>
   </div>
-  <textarea id="notepad" placeholder="Use this notepad for your ideas..."></textarea>
-</div>
+
+  <div id="toast"></div>
 
 <script>
-const canvas = document.getElementById('canvas');
-const ctx = canvas.getContext('2d');
-const textInput = document.getElementById('textInput');
-const colorPicker = document.getElementById('colorPicker');
-const sizeSlider = document.getElementById('sizeSlider');
-const spacingSlider = document.getElementById('spacingSlider');
-const drawBtn = document.getElementById('drawBtn');
-const eraseBtn = document.getElementById('eraseBtn');
-const clearBtn = document.getElementById('clearBtn');
-const saveBtn = document.getElementById('saveBtn');
-const template = document.getElementById('template');
-const sizeValue = document.getElementById('sizeValue');
-const spacingValue = document.getElementById('spacingValue');
-const notepad = document.getElementById('notepad');
-const fontSelect = document.getElementById('fontSelect');
-const boldBtn = document.getElementById('boldBtn');
-const italicBtn = document.getElementById('italicBtn');
-const underlineBtn = document.getElementById('underlineBtn');
-const notepadColor = document.getElementById('notepadColor');
-const notepadFont = document.getElementById('notepadFont');
-const saveNotepadBtn = document.getElementById('saveNotepadBtn');
-const uploadNotepadBtn = document.getElementById('uploadNotepadBtn');
-const uploadNotepadTrigger = document.getElementById('uploadNotepadTrigger');
+(() => {
+  /* =========================================================================
+     1. DYNAMIC REAL-TIME 2D EUCLIDEAN DISTANCE TRANSFORM (SDF GLYPH ATLAS)
+     ========================================================================= */
+  const CELL_SIZE = 64;
+  const GLYPH_FONT_PX = 36;
+  const SDF_SPREAD = 8.0;
+  const INF = 1e20;
 
-let isDrawing = false;
-let lastX = 0;
-let lastY = 0;
-let text = 'inkrealm';
-let color = '#000000';
-let size = 20;
-let spacing = 10;
-let mode = 'draw';
-let textIndex = 0;
-let distanceTraveled = 0;
-let font = 'Arial';
+  // Reusable EDT scratch buffers for zero-GC glyph generation
+  const edtGridOuter = new Float64Array(CELL_SIZE * CELL_SIZE);
+  const edtGridInner = new Float64Array(CELL_SIZE * CELL_SIZE);
+  const edtF = new Float64Array(CELL_SIZE);
+  const edtD = new Float64Array(CELL_SIZE);
+  const edtV = new Int32Array(CELL_SIZE);
+  const edtZ = new Float64Array(CELL_SIZE + 1);
+  const glyphSdfPixels = new Uint8Array(CELL_SIZE * CELL_SIZE);
 
-function resizeCanvas() {
-  canvas.width = window.innerWidth;
-  canvas.height = window.innerHeight;
-}
+  const glyphCanvas = document.createElement('canvas');
+  glyphCanvas.width = CELL_SIZE;
+  glyphCanvas.height = CELL_SIZE;
+  const glyphCtx = glyphCanvas.getContext('2d', { willReadFrequently: true });
 
-window.addEventListener('resize', resizeCanvas);
-resizeCanvas();
-
-function drawText(x, y, angle) {
-  ctx.font = `${size}px ${font}`;
-  ctx.fillStyle = color;
-  const char = text[textIndex % text.length];
-  
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.rotate(angle);
-  ctx.fillText(char, 0, 0);
-  ctx.restore();
-  
-  textIndex++;
-}
-
-function erase(x, y) {
-  ctx.globalCompositeOperation = 'destination-out';
-  ctx.beginPath();
-  ctx.arc(x, y, size / 2, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.globalCompositeOperation = 'source-over';
-}
-
-function draw(e) {
-  if (!isDrawing) return;
-  
-  const rect = canvas.getBoundingClientRect();
-  const x = e.clientX - rect.left;
-  const y = e.clientY - rect.top;
-  
-  const dx = x - lastX;
-  const dy = y - lastY;
-  const distance = Math.sqrt(dx * dx + dy * dy);
-  const angle = Math.atan2(dy, dx);
-  
-  distanceTraveled += distance;
-  
-  if (mode === 'draw') {
-    while (distanceTraveled >= spacing) {
-      const ratio = spacing / distance;
-      const newX = lastX + dx * ratio;
-      const newY = lastY + dy * ratio;
-      drawText(newX, newY, angle);
-      distanceTraveled -= spacing;
-      lastX = newX;
-      lastY = newY;
+  function edt1d(f, d, v, z, n) {
+    v[0] = 0;
+    z[0] = -INF;
+    z[1] = INF;
+    let k = 0;
+    for (let q = 1; q < n; q++) {
+      let s = ((f[q] + q * q) - (f[v[k]] + v[k] * v[k])) / (2 * q - 2 * v[k]);
+      while (s <= z[k]) {
+        k--;
+        s = ((f[q] + q * q) - (f[v[k]] + v[k] * v[k])) / (2 * q - 2 * v[k]);
+      }
+      k++;
+      v[k] = q;
+      z[k] = s;
+      z[k + 1] = INF;
     }
-  } else if (mode === 'erase') {
-    erase(x, y);
+    k = 0;
+    for (let q = 0; q < n; q++) {
+      while (z[k + 1] < q) k++;
+      const dx = q - v[k];
+      d[q] = dx * dx + f[v[k]];
+    }
   }
-  
-  if (mode === 'erase') {
-    lastX = x;
-    lastY = y;
+
+  function edt2d(data, width, height) {
+    for (let x = 0; x < width; x++) {
+      for (let y = 0; y < height; y++) edtF[y] = data[y * width + x];
+      edt1d(edtF, edtD, edtV, edtZ, height);
+      for (let y = 0; y < height; y++) data[y * width + x] = edtD[y];
+    }
+    for (let y = 0; y < height; y++) {
+      const rowOffset = y * width;
+      for (let x = 0; x < width; x++) edtF[x] = data[rowOffset + x];
+      edt1d(edtF, edtD, edtV, edtZ, width);
+      for (let x = 0; x < width; x++) data[rowOffset + x] = edtD[x];
+    }
   }
-}
 
-function startDrawing(e) {
-  isDrawing = true;
-  [lastX, lastY] = [e.clientX, e.clientY];
-  distanceTraveled = 0;
-}
+  function buildGlyphSDF(char, fontFamily) {
+    glyphCtx.clearRect(0, 0, CELL_SIZE, CELL_SIZE);
+    glyphCtx.fillStyle = '#ffffff';
+    glyphCtx.textAlign = 'center';
+    glyphCtx.textBaseline = 'middle';
+    const safeFont = fontFamily.includes(' ') ? `"${fontFamily}"` : fontFamily;
+    glyphCtx.font = `${GLYPH_FONT_PX}px ${safeFont}, monospace`;
+    glyphCtx.fillText(char, CELL_SIZE / 2, CELL_SIZE / 2 + 1);
 
-function stopDrawing() {
-  isDrawing = false;
-}
+    const imgData = glyphCtx.getImageData(0, 0, CELL_SIZE, CELL_SIZE).data;
+    const len = CELL_SIZE * CELL_SIZE;
 
-canvas.addEventListener('mousedown', startDrawing);
-canvas.addEventListener('mousemove', draw);
-canvas.addEventListener('mouseup', stopDrawing);
-canvas.addEventListener('mouseout', stopDrawing);
+    for (let i = 0; i < len; i++) {
+      const a = imgData[i * 4 + 3] / 255;
+      if (a === 1) {
+        edtGridOuter[i] = 0;
+        edtGridInner[i] = INF;
+      } else if (a === 0) {
+        edtGridOuter[i] = INF;
+        edtGridInner[i] = 0;
+      } else {
+        const dOuter = Math.max(0, 0.5 - a);
+        const dInner = Math.max(0, a - 0.5);
+        edtGridOuter[i] = dOuter * dOuter;
+        edtGridInner[i] = dInner * dInner;
+      }
+    }
 
-canvas.addEventListener('touchstart', (e) => {
-  e.preventDefault();
-  const touch = e.touches[0];
-  startDrawing(touch);
-});
+    edt2d(edtGridOuter, CELL_SIZE, CELL_SIZE);
+    edt2d(edtGridInner, CELL_SIZE, CELL_SIZE);
 
-canvas.addEventListener('touchmove', (e) => {
-  e.preventDefault();
-  const touch = e.touches[0];
-  const newE = new MouseEvent('mousemove', {
-    clientX: touch.clientX,
-    clientY: touch.clientY
+    for (let i = 0; i < len; i++) {
+      const dist = Math.sqrt(edtGridInner[i]) - Math.sqrt(edtGridOuter[i]);
+      const normalized = 0.5 + dist / (2.0 * SDF_SPREAD);
+      glyphSdfPixels[i] = Math.max(0, Math.min(255, Math.round(normalized * 255)));
+    }
+    return glyphSdfPixels;
+  }
+
+  /* =========================================================================
+     2. WEBGL SDF RENDERING ENGINE
+     ========================================================================= */
+  const canvas = document.getElementById('canvas');
+  const gl = canvas.getContext('webgl', {
+    alpha: false,
+    antialias: false,
+    depth: false,
+    stencil: false,
+    preserveDrawingBuffer: true
   });
-  draw(newE);
-});
 
-canvas.addEventListener('touchend', stopDrawing);
+  if (!gl) {
+    alert('WebGL is required for GPU SDF rendering. Please enable hardware acceleration.');
+    return;
+  }
 
-textInput.addEventListener('input', (e) => {
-  text = e.target.value || 'inkrealm';
-  textIndex = 0;
-  template.textContent = text;
-});
+  const MAX_TEX = gl.getParameter(gl.MAX_TEXTURE_SIZE) || 2048;
+  const ATLAS_SIZE = Math.min(2048, MAX_TEX);
+  const ATLAS_COLS = Math.floor(ATLAS_SIZE / CELL_SIZE);
+  const ATLAS_MAX_SLOTS = ATLAS_COLS * ATLAS_COLS;
 
-colorPicker.addEventListener('input', (e) => {
-  color = e.target.value;
-});
+  const glyphCache = new Map();
+  let nextAtlasSlot = 0;
 
-sizeSlider.addEventListener('input', (e) => {
-  size = parseInt(e.target.value);
-  sizeValue.textContent = size;
-});
+  // Create SDF Atlas Texture (LUMINANCE, LINEAR filtering)
+  const atlasTex = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, atlasTex);
+  gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  gl.texImage2D(
+    gl.TEXTURE_2D, 0, gl.LUMINANCE, ATLAS_SIZE, ATLAS_SIZE, 0,
+    gl.LUMINANCE, gl.UNSIGNED_BYTE, new Uint8Array(ATLAS_SIZE * ATLAS_SIZE)
+  );
 
-spacingSlider.addEventListener('input', (e) => {
-  spacing = parseInt(e.target.value);
-  spacingValue.textContent = spacing;
-});
+  function getGlyphUV(char, fontFamily) {
+    const key = `${fontFamily}\u0000${char}`;
+    let entry = glyphCache.get(key);
+    if (entry) return entry;
 
-drawBtn.addEventListener('click', () => {
-  mode = 'draw';
-  drawBtn.classList.add('active');
-  eraseBtn.classList.remove('active');
-});
+    if (nextAtlasSlot >= ATLAS_MAX_SLOTS) {
+      // Rare overflow reset: clear atlas and rebuild cleanly
+      glyphCache.clear();
+      nextAtlasSlot = 0;
+    }
 
-eraseBtn.addEventListener('click', () => {
-  mode = 'erase';
-  eraseBtn.classList.add('active');
-  drawBtn.classList.remove('active');
-});
+    const slot = nextAtlasSlot++;
+    const col = slot % ATLAS_COLS;
+    const row = Math.floor(slot / ATLAS_COLS);
+    const px = col * CELL_SIZE;
+    const py = row * CELL_SIZE;
 
-clearBtn.addEventListener('click', () => {
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
-  textIndex = 0;
-  distanceTraveled = 0;
-});
+    const sdfData = buildGlyphSDF(char, fontFamily);
+    gl.bindTexture(gl.TEXTURE_2D, atlasTex);
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+    gl.texSubImage2D(
+      gl.TEXTURE_2D, 0, px, py, CELL_SIZE, CELL_SIZE,
+      gl.LUMINANCE, gl.UNSIGNED_BYTE, sdfData
+    );
 
-saveBtn.addEventListener('click', () => {
-  const link = document.createElement('a');
-  link.download = 'inkrealm.png';
-  link.href = canvas.toDataURL();
-  link.click();
-});
+    const pad = 0.5 / ATLAS_SIZE;
+    entry = {
+      u0: px / ATLAS_SIZE + pad,
+      v0: py / ATLAS_SIZE + pad,
+      u1: (px + CELL_SIZE) / ATLAS_SIZE - pad,
+      v1: (py + CELL_SIZE) / ATLAS_SIZE - pad
+    };
+    glyphCache.set(key, entry);
+    return entry;
+  }
 
-fontSelect.addEventListener('change', (e) => {
-  font = e.target.value;
-  template.style.fontFamily = font;
-});
+  function rebuildAtlas() {
+    glyphCache.clear();
+    nextAtlasSlot = 0;
+    renderScene();
+  }
 
-// Notepad styling
-boldBtn.addEventListener('click', () => notepad.style.fontWeight = notepad.style.fontWeight === 'bold' ? 'normal' : 'bold');
-italicBtn.addEventListener('click', () => notepad.style.fontStyle = notepad.style.fontStyle === 'italic' ? 'normal' : 'italic');
-underlineBtn.addEventListener('click', () => notepad.style.textDecoration = notepad.style.textDecoration === 'underline' ? 'none' : 'underline');
-notepadColor.addEventListener('input', (e) => notepad.style.color = e.target.value);
-notepadFont.addEventListener('change', (e) => notepad.style.fontFamily = e.target.value);
+  // Shader Compilation Helpers
+  function compileShader(type, src) {
+    const s = gl.createShader(type);
+    gl.shaderSource(s, src);
+    gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) {
+      console.error('Shader error:', gl.getShaderInfoLog(s));
+    }
+    return s;
+  }
 
-// Save notepad content
-saveNotepadBtn.addEventListener('click', () => {
-  const blob = new Blob([notepad.value], {type: 'text/plain'});
-  const link = document.createElement('a');
-  link.download = 'notepad_content.txt';
-  link.href = URL.createObjectURL(blob);
-  link.click();
-});
+  function createProgram(vsSrc, fsSrc) {
+    const p = gl.createProgram();
+    gl.attachShader(p, compileShader(gl.VERTEX_SHADER, vsSrc));
+    gl.attachShader(p, compileShader(gl.FRAGMENT_SHADER, fsSrc));
+    gl.linkProgram(p);
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) {
+      console.error('Program link error:', gl.getProgramInfoLog(p));
+    }
+    return p;
+  }
 
-// Upload notepad content
-uploadNotepadTrigger.addEventListener('click', () => uploadNotepadBtn.click());
-uploadNotepadBtn.addEventListener('change', (e) => {
-  const file = e.target.files[0];
-  if (file) {
+  // Pass 1: SDF Glyph & Eraser Shader (renders into offscreen FBO)
+  const sdfVS = `
+    attribute vec2 aPos;
+    attribute vec2 aUv;
+    attribute vec2 aLocalUv;
+    attribute vec3 aColor;
+    attribute float aQuadPx;
+    attribute float aMode;
+
+    uniform vec2 uResolution;
+
+    varying vec2 vUv;
+    varying vec2 vLocalUv;
+    varying vec3 vColor;
+    varying float vQuadPx;
+    varying float vMode;
+    varying vec2 vWorldPos;
+
+    void main() {
+      vec2 ndc = (aPos / uResolution) * 2.0 - 1.0;
+      gl_Position = vec4(ndc.x, -ndc.y, 0.0, 1.0);
+      vUv = aUv;
+      vLocalUv = aLocalUv;
+      vColor = aColor;
+      vQuadPx = aQuadPx;
+      vMode = aMode;
+      vWorldPos = aPos;
+    }
+  `;
+
+  const sdfFS = `
+    precision highp float;
+
+    uniform sampler2D uAtlas;
+    uniform float uWeight;
+    uniform float uBleed;
+    uniform float uGlow;
+    uniform vec3 uGlowColor;
+    uniform float uOutline;
+    uniform vec3 uOutlineColor;
+    uniform float uDpr;
+
+    varying vec2 vUv;
+    varying vec2 vLocalUv;
+    varying vec3 vColor;
+    varying float vQuadPx;
+    varying float vMode;
+    varying vec2 vWorldPos;
+
+    float hash(vec2 p) {
+      return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
+    }
+
+    float noise(vec2 p) {
+      vec2 i = floor(p);
+      vec2 f = fract(p);
+      vec2 u = f * f * (3.0 - 2.0 * f);
+      return mix(
+        mix(hash(i + vec2(0.0, 0.0)), hash(i + vec2(1.0, 0.0)), u.x),
+        mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x),
+        u.y
+      );
+    }
+
+    float fbm(vec2 p) {
+      float v = 0.0;
+      v += 0.55 * noise(p);
+      v += 0.30 * noise(p * 2.13 + vec2(17.1, 31.7));
+      v += 0.15 * noise(p * 4.37 + vec2(5.2, 11.3));
+      return v;
+    }
+
+    vec4 premulOver(vec4 src, vec4 dst) {
+      return src + dst * (1.0 - src.a);
+    }
+
+    void main() {
+      // Eraser pass: smooth analytical circular SDF
+      if (vMode > 0.5) {
+        float dist = 0.5 - length(vLocalUv - 0.5);
+        float aa = max(0.01, 1.6 / max(vQuadPx, 1.0));
+        float a = smoothstep(0.0, aa, dist);
+        if (a < 0.002) discard;
+        gl_FragColor = vec4(0.0, 0.0, 0.0, a);
+        return;
+      }
+
+      float rawDist = texture2D(uAtlas, vUv).r;
+      vec2 paperCoord = vWorldPos / max(uDpr, 1.0);
+      float bleedNoise = 0.0;
+
+      if (uBleed > 0.001) {
+        bleedNoise = (fbm(paperCoord * 0.14) - 0.46) * uBleed * 0.24;
+      }
+
+      float dist = rawDist + bleedNoise;
+      // Analytical 1px anti-aliasing width from cell/spread geometry
+      float aa = max(0.004, 2.9 / max(vQuadPx, 1.0));
+      float edge = 0.5 - uWeight;
+
+      float fillAlpha = smoothstep(edge - aa, edge + aa, dist);
+
+      // Subtle fibrous ink texture inside stroke when bleed is active
+      if (uBleed > 0.001 && fillAlpha > 0.01) {
+        float grain = fbm(paperCoord * 0.38);
+        fillAlpha *= mix(1.0, 0.84 + 0.16 * grain, uBleed * 0.85);
+      }
+
+      vec4 outCol = vec4(0.0);
+
+      // Layer 1: Outer Glow / Halo
+      if (uGlow > 0.001) {
+        float glowSpan = 0.10 + uGlow * 0.36;
+        float g = smoothstep(edge - glowSpan, edge + 0.02, rawDist);
+        float glowAlpha = pow(g, 1.65) * (0.25 + 0.70 * uGlow);
+        outCol = vec4(uGlowColor * glowAlpha, glowAlpha);
+      }
+
+      // Layer 2: Crisp SDF Outline
+      if (uOutline > 0.001) {
+        float outEdge = edge - uOutline * 0.22;
+        float outlineAlpha = smoothstep(outEdge - aa, outEdge + aa, dist);
+        outCol = premulOver(vec4(uOutlineColor * outlineAlpha, outlineAlpha), outCol);
+      }
+
+      // Layer 3: Main Ink Fill
+      outCol = premulOver(vec4(vColor * fillAlpha, fillAlpha), outCol);
+
+      if (outCol.a < 0.002) discard;
+      gl_FragColor = outCol;
+    }
+  `;
+
+  // Pass 2: Composite FBO onto Canvas Background (with subtle paper grain)
+  const compVS = `
+    attribute vec2 aPos;
+    varying vec2 vUv;
+    void main() {
+      vUv = aPos * 0.5 + 0.5;
+      gl_Position = vec4(aPos, 0.0, 1.0);
+    }
+  `;
+
+  const compFS = `
+    precision mediump float;
+    uniform sampler2D uFboTex;
+    uniform vec3 uBgColor;
+    uniform float uGrain;
+    uniform vec2 uResolution;
+    varying vec2 vUv;
+
+    float hash(vec2 p) {
+      return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453);
+    }
+
+    void main() {
+      vec4 fg = texture2D(uFboTex, vUv);
+      float g = (hash(floor(vUv * uResolution)) - 0.5) * uGrain;
+      vec3 bg = clamp(uBgColor + g, 0.0, 1.0);
+      vec3 finalRgb = fg.rgb + bg * (1.0 - fg.a);
+      gl_FragColor = vec4(finalRgb, 1.0);
+    }
+  `;
+
+  const sdfProg = createProgram(sdfVS, sdfFS);
+  const compProg = createProgram(compVS, compFS);
+
+  // Attribute & Uniform Locations
+  const sdfLoc = {
+    aPos: gl.getAttribLocation(sdfProg, 'aPos'),
+    aUv: gl.getAttribLocation(sdfProg, 'aUv'),
+    aLocalUv: gl.getAttribLocation(sdfProg, 'aLocalUv'),
+    aColor: gl.getAttribLocation(sdfProg, 'aColor'),
+    aQuadPx: gl.getAttribLocation(sdfProg, 'aQuadPx'),
+    aMode: gl.getAttribLocation(sdfProg, 'aMode'),
+    uResolution: gl.getUniformLocation(sdfProg, 'uResolution'),
+    uAtlas: gl.getUniformLocation(sdfProg, 'uAtlas'),
+    uWeight: gl.getUniformLocation(sdfProg, 'uWeight'),
+    uBleed: gl.getUniformLocation(sdfProg, 'uBleed'),
+    uGlow: gl.getUniformLocation(sdfProg, 'uGlow'),
+    uGlowColor: gl.getUniformLocation(sdfProg, 'uGlowColor'),
+    uOutline: gl.getUniformLocation(sdfProg, 'uOutline'),
+    uOutlineColor: gl.getUniformLocation(sdfProg, 'uOutlineColor'),
+    uDpr: gl.getUniformLocation(sdfProg, 'uDpr')
+  };
+
+  const compLoc = {
+    aPos: gl.getAttribLocation(compProg, 'aPos'),
+    uFboTex: gl.getUniformLocation(compProg, 'uFboTex'),
+    uBgColor: gl.getUniformLocation(compProg, 'uBgColor'),
+    uGrain: gl.getUniformLocation(compProg, 'uGrain'),
+    uResolution: gl.getUniformLocation(compProg, 'uResolution')
+  };
+
+  // Buffers
+  const quadVbo = gl.createBuffer();
+  const fsVbo = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, fsVbo);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([
+    -1, -1,  1, -1,  -1, 1,
+    -1,  1,  1, -1,   1, 1
+  ]), gl.STATIC_DRAW);
+
+  // Offscreen FBO for Artwork Layer
+  const fbo = gl.createFramebuffer();
+  const fboTex = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, fboTex);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+
+  /* =========================================================================
+     3. APPLICATION STATE
+     ========================================================================= */
+  const SURFACES = {
+    white: { rgb: [1.0, 1.0, 1.0], grain: 0.008, watermark: 'rgba(0, 0, 0, 0.08)' },
+    cream: { rgb: [0.96, 0.94, 0.89], grain: 0.025, watermark: 'rgba(60, 45, 30, 0.09)' },
+    dark:  { rgb: [0.067, 0.071, 0.086], grain: 0.015, watermark: 'rgba(255, 255, 255, 0.08)' }
+  };
+
+  const PRESETS = {
+    crisp:   { weight: 0,  bleed: 0,  glow: 0,  outline: 0 },
+    bleed:   { weight: 4,  bleed: 78, glow: 0,  outline: 0 },
+    glow:    { weight: 2,  bleed: 0,  glow: 85, outline: 0, suggestDark: true },
+    outline: { weight: -2, bleed: 0,  glow: 0,  outline: 68 },
+    heavy:   { weight: 12, bleed: 32, glow: 0,  outline: 18 }
+  };
+
+  const state = {
+    mode: 'draw',
+    text: 'inkrealm',
+    font: 'Arial',
+    color: '#111111',
+    size: 32,
+    spacing: 22,
+    rotateToPath: true,
+    surface: 'white',
+    sdf: {
+      weight: 0.0,
+      bleed: 0.0,
+      glow: 0.0,
+      glowColor: '#ff3333',
+      outline: 0.0,
+      outlineColor: '#ff3333'
+    },
+    strokes: [],
+    redoStack: [],
+    currentStroke: null,
+    isDrawing: false,
+    activePointerId: null,
+    lastX: 0,
+    lastY: 0,
+    distanceTraveled: 0,
+    textIndex: 0,
+    dpr: Math.min(window.devicePixelRatio || 1, 2)
+  };
+
+  function hexToRgb(hex) {
+    const clean = hex.replace('#', '');
+    const n = parseInt(clean, 16);
+    return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
+  }
+
+  /* =========================================================================
+     4. RENDER LOOP (BATCHED GPU VERTEX UPLOAD)
+     ========================================================================= */
+  const FLOATS_PER_VERT = 11; // x, y, u, v, lu, lv, r, g, b, quadPx, mode
+  const FLOATS_PER_QUAD = FLOATS_PER_VERT * 6;
+  let vertexCapacity = 2048;
+  let vertexArray = new Float32Array(vertexCapacity * FLOATS_PER_QUAD);
+
+  function ensureVertexCapacity(quadCount) {
+    if (quadCount <= vertexCapacity) return;
+    while (vertexCapacity < quadCount) vertexCapacity *= 2;
+    vertexArray = new Float32Array(vertexCapacity * FLOATS_PER_QUAD);
+  }
+
+  function writeQuad(offset, x, y, angle, quadPx, u0, v0, u1, v1, rgb, modeFloat) {
+    const half = quadPx * 0.5;
+    const c = Math.cos(angle);
+    const s = Math.sin(angle);
+
+    const x0 = x + (-half * c - -half * s), y0 = y + (-half * s + -half * c);
+    const x1 = x + ( half * c - -half * s), y1 = y + ( half * s + -half * c);
+    const x2 = x + ( half * c -  half * s), y2 = y + ( half * s +  half * c);
+    const x3 = x + (-half * c -  half * s), y3 = y + (-half * s +  half * c);
+
+    const r = rgb[0], g = rgb[1], b = rgb[2];
+    const verts = [
+      x0, y0, u0, v0, 0, 0, r, g, b, quadPx, modeFloat,
+      x1, y1, u1, v0, 1, 0, r, g, b, quadPx, modeFloat,
+      x2, y2, u1, v1, 1, 1, r, g, b, quadPx, modeFloat,
+      x0, y0, u0, v0, 0, 0, r, g, b, quadPx, modeFloat,
+      x2, y2, u1, v1, 1, 1, r, g, b, quadPx, modeFloat,
+      x3, y3, u0, v1, 0, 1, r, g, b, quadPx, modeFloat
+    ];
+    vertexArray.set(verts, offset);
+  }
+
+  let renderScheduled = false;
+  function requestRender() {
+    if (!renderScheduled) {
+      renderScheduled = true;
+      requestAnimationFrame(() => {
+        renderScheduled = false;
+        renderScene();
+      });
+    }
+  }
+
+  function renderScene() {
+    const w = canvas.width;
+    const h = canvas.height;
+    const dpr = state.dpr;
+
+    // 1. Render all strokes in order into the offscreen FBO
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+    gl.viewport(0, 0, w, h);
+    gl.clearColor(0, 0, 0, 0);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+
+    if (state.strokes.length > 0) {
+      gl.useProgram(sdfProg);
+      gl.uniform2f(sdfLoc.uResolution, w, h);
+      gl.uniform1i(sdfLoc.uAtlas, 0);
+      gl.uniform1f(sdfLoc.uWeight, state.sdf.weight);
+      gl.uniform1f(sdfLoc.uBleed, state.sdf.bleed);
+      gl.uniform1f(sdfLoc.uGlow, state.sdf.glow);
+      const glowRgb = hexToRgb(state.sdf.glowColor);
+      gl.uniform3f(sdfLoc.uGlowColor, glowRgb[0], glowRgb[1], glowRgb[2]);
+      gl.uniform1f(sdfLoc.uOutline, state.sdf.outline);
+      const outRgb = hexToRgb(state.sdf.outlineColor);
+      gl.uniform3f(sdfLoc.uOutlineColor, outRgb[0], outRgb[1], outRgb[2]);
+      gl.uniform1f(sdfLoc.uDpr, dpr);
+
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, atlasTex);
+
+      gl.enable(gl.BLEND);
+
+      // Group consecutive strokes of the same mode to minimize draw calls
+      let totalQuads = 0;
+      for (let i = 0; i < state.strokes.length; i++) {
+        totalQuads += state.strokes[i].stamps.length;
+      }
+      ensureVertexCapacity(totalQuads);
+
+      const batches = [];
+      let quadCursor = 0;
+      const cellScaleRatio = CELL_SIZE / GLYPH_FONT_PX;
+
+      for (let i = 0; i < state.strokes.length; i++) {
+        const stroke = state.strokes[i];
+        if (!stroke.stamps.length) continue;
+
+        const isErase = stroke.mode === 'erase';
+        const batchStart = quadCursor;
+
+        for (let j = 0; j < stroke.stamps.length; j++) {
+          const st = stroke.stamps[j];
+          if (isErase) {
+            writeQuad(
+              quadCursor * FLOATS_PER_QUAD,
+              st.x * dpr, st.y * dpr, 0, st.size * dpr * 1.15,
+              0, 0, 1, 1, [0, 0, 0], 1.0
+            );
+          } else {
+            const uv = getGlyphUV(st.char, st.font);
+            const quadPx = st.size * cellScaleRatio * dpr;
+            writeQuad(
+              quadCursor * FLOATS_PER_QUAD,
+              st.x * dpr, st.y * dpr, st.angle, quadPx,
+              uv.u0, uv.v0, uv.u1, uv.v1, st.rgb, 0.0
+            );
+          }
+          quadCursor++;
+        }
+
+        const count = quadCursor - batchStart;
+        const lastBatch = batches[batches.length - 1];
+        if (lastBatch && lastBatch.isErase === isErase) {
+          lastBatch.count += count;
+        } else {
+          batches.push({ isErase, start: batchStart, count });
+        }
+      }
+
+      if (quadCursor > 0) {
+        gl.bindBuffer(gl.ARRAY_BUFFER, quadVbo);
+        gl.bufferData(
+          gl.ARRAY_BUFFER,
+          vertexArray.subarray(0, quadCursor * FLOATS_PER_QUAD),
+          gl.DYNAMIC_DRAW
+        );
+
+        const stride = FLOATS_PER_VERT * 4;
+        gl.enableVertexAttribArray(sdfLoc.aPos);
+        gl.vertexAttribPointer(sdfLoc.aPos, 2, gl.FLOAT, false, stride, 0);
+        gl.enableVertexAttribArray(sdfLoc.aUv);
+        gl.vertexAttribPointer(sdfLoc.aUv, 2, gl.FLOAT, false, stride, 8);
+        gl.enableVertexAttribArray(sdfLoc.aLocalUv);
+        gl.vertexAttribPointer(sdfLoc.aLocalUv, 2, gl.FLOAT, false, stride, 16);
+        gl.enableVertexAttribArray(sdfLoc.aColor);
+        gl.vertexAttribPointer(sdfLoc.aColor, 3, gl.FLOAT, false, stride, 24);
+        gl.enableVertexAttribArray(sdfLoc.aQuadPx);
+        gl.vertexAttribPointer(sdfLoc.aQuadPx, 1, gl.FLOAT, false, stride, 36);
+        gl.enableVertexAttribArray(sdfLoc.aMode);
+        gl.vertexAttribPointer(sdfLoc.aMode, 1, gl.FLOAT, false, stride, 40);
+
+        for (let b = 0; b < batches.length; b++) {
+          const batch = batches[b];
+          if (batch.isErase) {
+            gl.blendFunc(gl.ZERO, gl.ONE_MINUS_SRC_ALPHA);
+          } else {
+            gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+          }
+          gl.drawArrays(gl.TRIANGLES, batch.start * 6, batch.count * 6);
+        }
+      }
+    }
+
+    // 2. Composite FBO onto the main screen over chosen paper surface
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.viewport(0, 0, w, h);
+    gl.disable(gl.BLEND);
+
+    gl.useProgram(compProg);
+    const surf = SURFACES[state.surface];
+    gl.uniform3f(compLoc.uBgColor, surf.rgb[0], surf.rgb[1], surf.rgb[2]);
+    gl.uniform1f(compLoc.uGrain, surf.grain);
+    gl.uniform2f(compLoc.uResolution, w, h);
+    gl.uniform1i(compLoc.uFboTex, 0);
+
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, fboTex);
+
+    gl.bindBuffer(gl.ARRAY_BUFFER, fsVbo);
+    gl.enableVertexAttribArray(compLoc.aPos);
+    gl.vertexAttribPointer(compLoc.aPos, 2, gl.FLOAT, false, 0, 0);
+    gl.drawArrays(gl.TRIANGLES, 0, 6);
+  }
+
+  function resizeCanvas() {
+    state.dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = Math.max(1, Math.floor(window.innerWidth * state.dpr));
+    const h = Math.max(1, Math.floor(window.innerHeight * state.dpr));
+    canvas.width = w;
+    canvas.height = h;
+
+    gl.bindTexture(gl.TEXTURE_2D, fboTex);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, fboTex, 0);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+
+    renderScene();
+  }
+
+  window.addEventListener('resize', resizeCanvas);
+  resizeCanvas();
+
+  /* =========================================================================
+     5. DRAWING & POINTER INTERACTION (MOUSE + TOUCH + STYLUS)
+     ========================================================================= */
+  const undoBtn = document.getElementById('undoBtn');
+  const redoBtn = document.getElementById('redoBtn');
+
+  function updateHistoryButtons() {
+    undoBtn.disabled = state.strokes.length === 0;
+    redoBtn.disabled = state.redoStack.length === 0;
+  }
+
+  function addStamp(x, y, angle) {
+    if (!state.currentStroke) return;
+    if (state.mode === 'draw') {
+      const str = state.text || 'inkrealm';
+      const char = str[state.textIndex % str.length];
+      state.textIndex++;
+      // Advance index on spaces without pushing empty quads
+      if (char.trim().length > 0) {
+        state.currentStroke.stamps.push({
+          x, y,
+          angle: state.rotateToPath ? angle : 0,
+          size: state.size,
+          char,
+          font: state.font,
+          rgb: hexToRgb(state.color)
+        });
+      }
+    } else {
+      state.currentStroke.stamps.push({ x, y, size: state.size });
+    }
+  }
+
+  canvas.addEventListener('pointerdown', (e) => {
+    if (state.activePointerId !== null) return;
+    state.activePointerId = e.pointerId;
+    canvas.setPointerCapture(e.pointerId);
+
+    // Auto-tuck mobile sheet when user starts drawing
+    if (window.innerWidth <= 768 && !studioPanel.classList.contains('collapsed')) {
+      setPanelOpen(false);
+    }
+
+    const rect = canvas.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+
+    state.isDrawing = true;
+    state.lastX = x;
+    state.lastY = y;
+    state.distanceTraveled = 0;
+
+    state.currentStroke = { mode: state.mode, stamps: [] };
+    state.strokes.push(state.currentStroke);
+    state.redoStack.length = 0;
+    updateHistoryButtons();
+
+    // Stamp immediately on tap/press
+    addStamp(x, y, 0);
+    requestRender();
+  });
+
+  canvas.addEventListener('pointermove', (e) => {
+    if (!state.isDrawing || e.pointerId !== state.activePointerId) return;
+
+    const rect = canvas.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+
+    const dx = x - state.lastX;
+    const dy = y - state.lastY;
+    const dist = Math.hypot(dx, dy);
+    if (dist < 0.5) return;
+
+    const angle = Math.atan2(dy, dx);
+    const step = state.mode === 'erase' ? Math.max(4, state.size * 0.28) : state.spacing;
+
+    state.distanceTraveled += dist;
+    let curX = state.lastX;
+    let curY = state.lastY;
+    const ux = dx / dist;
+    const uy = dy / dist;
+
+    while (state.distanceTraveled >= step) {
+      const overshoot = state.distanceTraveled - step;
+      const stampX = x - ux * overshoot;
+      const stampY = y - uy * overshoot;
+      addStamp(stampX, stampY, angle);
+      curX = stampX;
+      curY = stampY;
+      state.distanceTraveled -= step;
+    }
+
+    state.lastX = x;
+    state.lastY = y;
+    requestRender();
+  });
+
+  function endPointer(e) {
+    if (e.pointerId !== state.activePointerId) return;
+    state.isDrawing = false;
+    state.activePointerId = null;
+    state.currentStroke = null;
+  }
+
+  canvas.addEventListener('pointerup', endPointer);
+  canvas.addEventListener('pointercancel', endPointer);
+
+  /* =========================================================================
+     6. UI CONTROLS, PRESETS, NOTEPAD & SHORTCUTS
+     ========================================================================= */
+  const studioPanel = document.getElementById('studioPanel');
+  const togglePanelBtn = document.getElementById('togglePanelBtn');
+  const mobileHandle = document.getElementById('mobileHandle');
+  const templateEl = document.getElementById('template');
+  const toastEl = document.getElementById('toast');
+
+  let toastTimer = null;
+  function showToast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2100);
+  }
+
+  function setPanelOpen(open) {
+    studioPanel.classList.toggle('collapsed', !open);
+    togglePanelBtn.classList.toggle('active', open);
+  }
+
+  // Start collapsed on small mobile screens so canvas is immediately usable
+  if (window.innerWidth <= 768) {
+    setPanelOpen(false);
+  }
+
+  togglePanelBtn.addEventListener('click', () => {
+    setPanelOpen(studioPanel.classList.contains('collapsed'));
+  });
+
+  mobileHandle.addEventListener('click', () => setPanelOpen(false));
+
+  // Panel Tabs
+  document.querySelectorAll('.tab-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.tab-btn').forEach((b) => b.classList.remove('active'));
+      document.querySelectorAll('.tab-pane').forEach((p) => p.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById(`tab-${btn.dataset.tab}`).classList.add('active');
+    });
+  });
+
+  // Mode & History Buttons
+  const drawBtn = document.getElementById('drawBtn');
+  const eraseBtn = document.getElementById('eraseBtn');
+
+  function setMode(m) {
+    state.mode = m;
+    drawBtn.classList.toggle('active', m === 'draw');
+    eraseBtn.classList.toggle('active', m === 'erase');
+  }
+
+  drawBtn.addEventListener('click', () => setMode('draw'));
+  eraseBtn.addEventListener('click', () => setMode('erase'));
+
+  function undo() {
+    if (!state.strokes.length) return;
+    state.redoStack.push(state.strokes.pop());
+    updateHistoryButtons();
+    requestRender();
+  }
+
+  function redo() {
+    if (!state.redoStack.length) return;
+    state.strokes.push(state.redoStack.pop());
+    updateHistoryButtons();
+    requestRender();
+  }
+
+  undoBtn.addEventListener('click', undo);
+  redoBtn.addEventListener('click', redo);
+
+  document.getElementById('clearBtn').addEventListener('click', () => {
+    if (!state.strokes.length) return;
+    state.strokes.length = 0;
+    state.redoStack.length = 0;
+    state.textIndex = 0;
+    updateHistoryButtons();
+    requestRender();
+    showToast('Canvas cleared');
+  });
+
+  document.getElementById('saveBtn').addEventListener('click', () => {
+    renderScene();
+    const link = document.createElement('a');
+    link.download = 'inkrealm-sdf.png';
+    link.href = canvas.toDataURL('image/png');
+    link.click();
+    showToast('Saved inkrealm-sdf.png');
+  });
+
+  // Brush Inputs
+  const textInput = document.getElementById('textInput');
+  const fontSelect = document.getElementById('fontSelect');
+  const colorPicker = document.getElementById('colorPicker');
+  const sizeSlider = document.getElementById('sizeSlider');
+  const spacingSlider = document.getElementById('spacingSlider');
+  const sizeValue = document.getElementById('sizeValue');
+  const spacingValue = document.getElementById('spacingValue');
+
+  textInput.addEventListener('input', (e) => {
+    state.text = e.target.value || 'inkrealm';
+    state.textIndex = 0;
+    templateEl.textContent = state.text;
+  });
+
+  fontSelect.addEventListener('change', async (e) => {
+    state.font = e.target.value;
+    const cssFont = state.font.includes(' ') ? `"${state.font}", monospace` : state.font;
+    templateEl.style.fontFamily = cssFont;
+    if (document.fonts && document.fonts.load) {
+      try {
+        await document.fonts.load(`36px ${cssFont}`);
+        rebuildAtlas();
+      } catch (_) {}
+    }
+  });
+
+  function setInkColor(hex) {
+    state.color = hex;
+    colorPicker.value = hex;
+    document.querySelectorAll('.swatch[data-color]').forEach((sw) => {
+      sw.classList.toggle('active', sw.dataset.color.toLowerCase() === hex.toLowerCase());
+    });
+  }
+
+  colorPicker.addEventListener('input', (e) => setInkColor(e.target.value));
+  document.querySelectorAll('.swatch[data-color]').forEach((sw) => {
+    sw.addEventListener('click', () => setInkColor(sw.dataset.color));
+  });
+
+  sizeSlider.addEventListener('input', (e) => {
+    state.size = parseInt(e.target.value, 10);
+    sizeValue.textContent = state.size;
+  });
+
+  spacingSlider.addEventListener('input', (e) => {
+    state.spacing = parseInt(e.target.value, 10);
+    spacingValue.textContent = state.spacing;
+  });
+
+  document.getElementById('rotateToggle').addEventListener('change', (e) => {
+    state.rotateToPath = e.target.checked;
+  });
+
+  document.getElementById('watermarkToggle').addEventListener('change', (e) => {
+    templateEl.classList.toggle('hidden', !e.target.checked);
+  });
+
+  // Canvas Surface Switcher
+  function setSurface(name) {
+    state.surface = name;
+    templateEl.style.color = SURFACES[name].watermark;
+    document.querySelectorAll('#surfacePicker .chip-btn').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.surface === name);
+    });
+    // Helpful contrast auto-switch if user picks Darkroom while ink is black
+    if (name === 'dark' && state.color.toLowerCase() === '#111111') {
+      setInkColor('#f8fafc');
+    } else if (name !== 'dark' && state.color.toLowerCase() === '#f8fafc') {
+      setInkColor('#111111');
+    }
+    requestRender();
+  }
+
+  document.querySelectorAll('#surfacePicker .chip-btn').forEach((btn) => {
+    btn.addEventListener('click', () => setSurface(btn.dataset.surface));
+  });
+  templateEl.style.color = SURFACES.white.watermark;
+
+  // SDF Shader FX Controls
+  const weightSlider = document.getElementById('weightSlider');
+  const bleedSlider = document.getElementById('bleedSlider');
+  const glowSlider = document.getElementById('glowSlider');
+  const outlineSlider = document.getElementById('outlineSlider');
+  const glowColorPicker = document.getElementById('glowColorPicker');
+  const outlineColorPicker = document.getElementById('outlineColorPicker');
+
+  const weightValue = document.getElementById('weightValue');
+  const bleedValue = document.getElementById('bleedValue');
+  const glowValue = document.getElementById('glowValue');
+  const outlineValue = document.getElementById('outlineValue');
+
+  function syncSdfFromSliders() {
+    state.sdf.weight = parseInt(weightSlider.value, 10) / 100;
+    state.sdf.bleed = parseInt(bleedSlider.value, 10) / 100;
+    state.sdf.glow = parseInt(glowSlider.value, 10) / 100;
+    state.sdf.outline = parseInt(outlineSlider.value, 10) / 100;
+
+    weightValue.textContent = (state.sdf.weight >= 0 ? '+' : '') + state.sdf.weight.toFixed(2);
+    bleedValue.textContent = bleedSlider.value;
+    glowValue.textContent = glowSlider.value;
+    outlineValue.textContent = outlineSlider.value;
+    requestRender();
+  }
+
+  function clearActivePreset() {
+    document.querySelectorAll('#presetBar .chip-btn').forEach((b) => b.classList.remove('active'));
+  }
+
+  [weightSlider, bleedSlider, glowSlider, outlineSlider].forEach((sl) => {
+    sl.addEventListener('input', () => {
+      clearActivePreset();
+      syncSdfFromSliders();
+    });
+  });
+
+  glowColorPicker.addEventListener('input', (e) => {
+    state.sdf.glowColor = e.target.value;
+    requestRender();
+  });
+  document.querySelectorAll('.swatch[data-glow]').forEach((sw) => {
+    sw.addEventListener('click', () => {
+      state.sdf.glowColor = sw.dataset.glow;
+      glowColorPicker.value = sw.dataset.glow;
+      requestRender();
+    });
+  });
+
+  outlineColorPicker.addEventListener('input', (e) => {
+    state.sdf.outlineColor = e.target.value;
+    requestRender();
+  });
+  document.querySelectorAll('.swatch[data-outline]').forEach((sw) => {
+    sw.addEventListener('click', () => {
+      state.sdf.outlineColor = sw.dataset.outline;
+      outlineColorPicker.value = sw.dataset.outline;
+      requestRender();
+    });
+  });
+
+  document.querySelectorAll('#presetBar .chip-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const p = PRESETS[btn.dataset.preset];
+      if (!p) return;
+      clearActivePreset();
+      btn.classList.add('active');
+      weightSlider.value = p.weight;
+      bleedSlider.value = p.bleed;
+      glowSlider.value = p.glow;
+      outlineSlider.value = p.outline;
+      if (p.suggestDark && state.surface !== 'dark') {
+        setSurface('dark');
+      }
+      syncSdfFromSliders();
+      showToast(`Preset: ${btn.textContent}`);
+    });
+  });
+
+  // Notepad Logic (Preserves existing 'fingertextNotepad' storage key)
+  const notepad = document.getElementById('notepad');
+  const boldBtn = document.getElementById('boldBtn');
+  const italicBtn = document.getElementById('italicBtn');
+  const underlineBtn = document.getElementById('underlineBtn');
+  const notepadColor = document.getElementById('notepadColor');
+  const notepadFont = document.getElementById('notepadFont');
+  const uploadNotepadBtn = document.getElementById('uploadNotepadBtn');
+
+  boldBtn.addEventListener('click', () => {
+    const active = notepad.style.fontWeight === 'bold';
+    notepad.style.fontWeight = active ? 'normal' : 'bold';
+    boldBtn.classList.toggle('active', !active);
+  });
+
+  italicBtn.addEventListener('click', () => {
+    const active = notepad.style.fontStyle === 'italic';
+    notepad.style.fontStyle = active ? 'normal' : 'italic';
+    italicBtn.classList.toggle('active', !active);
+  });
+
+  underlineBtn.addEventListener('click', () => {
+    const active = notepad.style.textDecoration === 'underline';
+    notepad.style.textDecoration = active ? 'none' : 'underline';
+    underlineBtn.classList.toggle('active', !active);
+  });
+
+  notepadColor.addEventListener('input', (e) => {
+    notepad.style.color = e.target.value;
+  });
+
+  notepadFont.addEventListener('change', (e) => {
+    const f = e.target.value;
+    notepad.style.fontFamily = f.includes(' ') ? `"${f}", monospace` : f;
+  });
+
+  document.getElementById('sendToBrushBtn').addEventListener('click', () => {
+    const raw = (notepad.value || '').replace(/\s+/g, ' ').trim();
+    if (!raw) {
+      showToast('Notepad is empty');
+      return;
+    }
+    textInput.value = raw;
+    state.text = raw;
+    state.textIndex = 0;
+    templateEl.textContent = raw;
+    showToast('Loaded notepad text into brush');
+  });
+
+  document.getElementById('saveNotepadBtn').addEventListener('click', () => {
+    const blob = new Blob([notepad.value], { type: 'text/plain' });
+    const link = document.createElement('a');
+    link.download = 'notepad_content.txt';
+    link.href = URL.createObjectURL(blob);
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  });
+
+  document.getElementById('uploadNotepadTrigger').addEventListener('click', () => {
+    uploadNotepadBtn.click();
+  });
+
+  uploadNotepadBtn.addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
     const reader = new FileReader();
-    reader.onload = (e) => {
-      notepad.value = e.target.result;
+    reader.onload = (ev) => {
+      notepad.value = ev.target.result;
       localStorage.setItem('fingertextNotepad', notepad.value);
+      showToast('Loaded text file');
     };
     reader.readAsText(file);
-  }
-});
+  });
 
-// Save notepad content to localStorage
-notepad.addEventListener('input', () => {
-  localStorage.setItem('fingertextNotepad', notepad.value);
-});
+  notepad.addEventListener('input', () => {
+    localStorage.setItem('fingertextNotepad', notepad.value);
+  });
 
-// Load notepad content from localStorage on page load
-window.addEventListener('load', () => {
   const savedNotepad = localStorage.getItem('fingertextNotepad');
-  if (savedNotepad) {
-    notepad.value = savedNotepad;
+  if (savedNotepad) notepad.value = savedNotepad;
+
+  // Guide Modal
+  const guideModal = document.getElementById('guideModal');
+  document.getElementById('helpBtn').addEventListener('click', () => guideModal.classList.add('open'));
+  document.getElementById('closeGuideBtn').addEventListener('click', () => guideModal.classList.remove('open'));
+  document.getElementById('closeGuideFooter').addEventListener('click', () => guideModal.classList.remove('open'));
+  guideModal.addEventListener('click', (e) => {
+    if (e.target === guideModal) guideModal.classList.remove('open');
+  });
+
+  // Keyboard Shortcuts (ignored while typing in inputs/notepad)
+  window.addEventListener('keydown', (e) => {
+    const tag = document.activeElement?.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+      e.preventDefault();
+      if (e.shiftKey) redo();
+      else undo();
+    } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') {
+      e.preventDefault();
+      redo();
+    } else if (e.key.toLowerCase() === 'b') {
+      setMode('draw');
+    } else if (e.key.toLowerCase() === 'e') {
+      setMode('erase');
+    } else if (e.key === 'Escape') {
+      guideModal.classList.remove('open');
+    }
+  });
+
+  // Refresh SDF atlas once custom @font-face files finish loading
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(() => rebuildAtlas());
   }
-});
+})();
 </script>
 </body>
 </html>
