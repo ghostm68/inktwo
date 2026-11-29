@@ -10,7 +10,11 @@
   <meta name="slack-app-id" content="f060RUD44R3" />
 
   <link rel="shortcut icon" href="./Images/favicon.ico" />
-  <title>INKREALM // SDF Text Brush</title>
+  <title>INKREALM // GPU SDF Text Brush</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Almendra:wght@400;700&family=Share+Tech+Mono&family=VT323&display=swap" rel="stylesheet" />
 
   <style>
     /* Custom Soviet / Retro Ac437 Fonts */
@@ -46,20 +50,33 @@
     }
 
     :root {
-      --accent: #ff3333;
-      --accent-hover: #e62626;
-      --accent-soft: rgba(255, 51, 51, 0.16);
-      --panel-bg: rgba(18, 19, 23, 0.88);
-      --panel-border: rgba(255, 255, 255, 0.1);
-      --surface: rgba(255, 255, 255, 0.06);
-      --surface-hover: rgba(255, 255, 255, 0.12);
-      --text-main: #f3f4f6;
-      --text-muted: #9ca3af;
-      --radius-lg: 16px;
-      --radius-md: 10px;
-      --radius-sm: 8px;
-      --shadow: 0 12px 36px rgba(0, 0, 0, 0.28);
-      --font-ui: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      --accent: #ff0033;
+      --accent-hover: #d9002b;
+      --accent-soft: rgba(255, 0, 51, 0.16);
+      --highlight: #ffe500;
+      --highlight-soft: rgba(255, 229, 0, 0.16);
+      --highlight-fg: #050505;
+      --panel-bg: rgba(9, 9, 12, 0.93);
+      --inset: #050507;
+      --panel-border: #26262e;
+      --border-strong: #3b3b47;
+      --dash: #1e1e26;
+      --surface: rgba(255, 255, 255, 0.04);
+      --surface-hover: rgba(255, 255, 255, 0.09);
+      --text-main: #eeece6;
+      --text-muted: #7f7f8c;
+      --dim: #494954;
+      --knob-face: radial-gradient(circle at 35% 30%, #2c2c34 0%, #111116 68%, #060608 100%);
+      --knob-ring: #3d3d48;
+      --shadow: 0 14px 40px rgba(0, 0, 0, 0.55);
+      --font-display: "Almendra", Georgia, serif;
+      --font-mono: "Share Tech Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      --font-crt: "VT323", "Share Tech Mono", monospace;
+    }
+
+    ::selection {
+      background: var(--highlight);
+      color: var(--highlight-fg);
     }
 
     * {
@@ -73,8 +90,8 @@
       width: 100%;
       height: 100dvh;
       overflow: hidden;
-      font-family: var(--font-ui);
-      background: #111216;
+      font-family: var(--font-mono);
+      background: #08080a;
       color: var(--text-main);
       user-select: none;
     }
@@ -111,12 +128,12 @@
       opacity: 0;
     }
 
-    /* Floating Top Bar */
+    /* Floating Top Hardware Console Bar */
     .topbar {
       position: fixed;
-      top: max(12px, env(safe-area-inset-top));
-      left: 12px;
-      right: 12px;
+      top: max(10px, env(safe-area-inset-top));
+      left: 10px;
+      right: 10px;
       z-index: 20;
       display: flex;
       align-items: center;
@@ -128,13 +145,13 @@
     .bar-group {
       display: flex;
       align-items: center;
-      gap: 6px;
-      padding: 6px;
+      gap: 5px;
+      padding: 5px;
       background: var(--panel-bg);
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
       border: 1px solid var(--panel-border);
-      border-radius: 14px;
+      border-top: 2px solid var(--accent);
       box-shadow: var(--shadow);
       pointer-events: auto;
     }
@@ -142,31 +159,39 @@
     .brand {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 9px;
       padding: 0 8px 0 6px;
-      font-weight: 700;
-      font-size: 13px;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
       white-space: nowrap;
     }
 
     .brand-dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
+      width: 9px;
+      height: 9px;
       background: var(--accent);
       box-shadow: 0 0 10px var(--accent);
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 16px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--text-main);
+    }
+
+    .brand-title span {
+      color: var(--accent);
     }
 
     .sdf-badge {
       font-size: 10px;
-      font-weight: 700;
       padding: 2px 6px;
-      border-radius: 6px;
-      background: var(--accent-soft);
-      color: #ff6b6b;
-      letter-spacing: 0.06em;
+      border: 1px solid var(--highlight);
+      background: var(--highlight-soft);
+      color: var(--highlight);
+      letter-spacing: 0.1em;
     }
 
     .icon-btn {
@@ -174,22 +199,24 @@
       align-items: center;
       justify-content: center;
       gap: 6px;
-      height: 36px;
-      min-width: 36px;
-      padding: 0 10px;
+      height: 34px;
+      min-width: 34px;
+      padding: 0 9px;
       border: 1px solid transparent;
-      border-radius: 9px;
       background: transparent;
       color: var(--text-main);
-      font-family: var(--font-ui);
-      font-size: 13px;
-      font-weight: 600;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
       cursor: pointer;
-      transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+      transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease, transform 0.1s ease;
     }
 
     .icon-btn:hover {
-      background: var(--surface-hover);
+      border-color: var(--highlight);
+      color: var(--highlight);
+      background: var(--highlight-soft);
     }
 
     .icon-btn:active {
@@ -198,48 +225,59 @@
 
     .icon-btn.active {
       background: var(--accent);
+      border-color: var(--accent);
       color: #fff;
-      box-shadow: 0 2px 12px rgba(255, 51, 51, 0.35);
+      box-shadow: 0 0 14px rgba(255, 0, 51, 0.38);
+    }
+
+    .icon-btn.hi {
+      border-color: var(--highlight);
+      color: var(--highlight);
+    }
+
+    .icon-btn.hi:hover {
+      background: var(--highlight);
+      color: var(--highlight-fg);
     }
 
     .icon-btn:disabled {
-      opacity: 0.35;
+      opacity: 0.3;
       cursor: not-allowed;
       pointer-events: none;
     }
 
     .icon-btn svg {
-      width: 17px;
-      height: 17px;
+      width: 15px;
+      height: 15px;
       flex-shrink: 0;
     }
 
     .divider-v {
       width: 1px;
-      height: 22px;
+      height: 20px;
       background: var(--panel-border);
       margin: 0 2px;
     }
 
-    /* Studio Drawer (Left Panel on Desktop / Bottom Sheet on Mobile) */
+    /* Studio Hardware Rack (Left Console on Desktop / Bottom Sheet on Mobile) */
     #studioPanel {
       position: fixed;
-      top: 68px;
-      left: 12px;
-      bottom: 12px;
-      width: 332px;
-      max-height: calc(100dvh - 80px);
+      top: 64px;
+      left: 10px;
+      bottom: 10px;
+      width: 344px;
+      max-height: calc(100dvh - 74px);
       z-index: 15;
       display: flex;
       flex-direction: column;
       background: var(--panel-bg);
-      backdrop-filter: blur(18px);
-      -webkit-backdrop-filter: blur(18px);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
       border: 1px solid var(--panel-border);
-      border-radius: var(--radius-lg);
+      border-top: 2px solid var(--accent);
       box-shadow: var(--shadow);
       overflow: hidden;
-      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease;
+      transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
     }
 
     #studioPanel.collapsed {
@@ -251,29 +289,31 @@
     .panel-tabs {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
-      gap: 4px;
-      padding: 8px;
       border-bottom: 1px solid var(--panel-border);
-      background: rgba(0, 0, 0, 0.2);
+      background: var(--inset);
       flex-shrink: 0;
     }
 
     .tab-btn {
       height: 36px;
       border: none;
-      border-radius: 9px;
+      border-right: 1px solid var(--panel-border);
       background: transparent;
       color: var(--text-muted);
-      font-family: var(--font-ui);
-      font-size: 13px;
-      font-weight: 600;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
       cursor: pointer;
-      transition: all 0.15s ease;
+      transition: all 0.14s ease;
+    }
+
+    .tab-btn:last-child {
+      border-right: none;
     }
 
     .tab-btn:hover {
-      color: var(--text-main);
-      background: var(--surface);
+      color: var(--highlight);
     }
 
     .tab-btn.active {
@@ -284,90 +324,182 @@
     .panel-body {
       flex: 1;
       overflow-y: auto;
-      padding: 14px;
+      padding: 13px;
       scrollbar-width: thin;
-      scrollbar-color: rgba(255,255,255,0.2) transparent;
+      scrollbar-color: var(--border-strong) transparent;
     }
 
     .tab-pane {
       display: none;
       flex-direction: column;
-      gap: 14px;
+      gap: 13px;
     }
 
     .tab-pane.active {
       display: flex;
     }
 
-    /* Form Controls */
+    /* Hardware Module Headers */
     .field {
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 7px;
     }
 
     .field-header {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      font-size: 12px;
-      font-weight: 600;
+      font-size: 10px;
       color: var(--text-muted);
-      letter-spacing: 0.03em;
+      letter-spacing: 0.14em;
       text-transform: uppercase;
+      border-bottom: 1px dashed var(--dash);
+      padding-bottom: 4px;
+    }
+
+    .field-header strong {
+      color: var(--accent);
+      font-weight: 400;
     }
 
     .field-val {
-      color: var(--text-main);
+      color: var(--highlight);
       font-variant-numeric: tabular-nums;
-      font-weight: 700;
     }
 
     input[type="text"],
     select {
       width: 100%;
-      height: 40px;
-      padding: 0 12px;
-      border-radius: var(--radius-md);
-      border: 1px solid var(--panel-border);
-      background: rgba(0, 0, 0, 0.35);
+      height: 36px;
+      padding: 0 10px;
+      border: 1px solid var(--border-strong);
+      background: var(--inset);
       color: var(--text-main);
-      font-family: var(--font-ui);
-      font-size: 14px;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      letter-spacing: 0.06em;
       outline: none;
-      transition: border-color 0.15s ease;
+      transition: border-color 0.14s ease;
     }
 
     input[type="text"]:focus,
     select:focus,
     textarea:focus {
-      border-color: var(--accent);
+      border-color: var(--highlight);
+      box-shadow: inset 0 0 0 1px var(--highlight-soft);
     }
 
     select option, select optgroup {
-      background: #18191e;
-      color: #f3f4f6;
+      background: #0d0d12;
+      color: #eeece6;
     }
 
-    /* Color Swatches & Picker */
+    /* =====================================================================
+       ROTARY POTENTIOMETER KNOB BANK (NO SLIDERS!)
+       ===================================================================== */
+    .knob-bank {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px 8px;
+      padding: 12px 10px 10px;
+      background: var(--inset);
+      border: 1px solid var(--panel-border);
+    }
+
+    .knob-unit {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      user-select: none;
+      touch-action: none;
+    }
+
+    .knob-label {
+      font-size: 9.5px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+      text-align: center;
+    }
+
+    .knob-wrap {
+      position: relative;
+      width: 66px;
+      height: 66px;
+      display: grid;
+      place-items: center;
+      cursor: ns-resize;
+      outline: none;
+    }
+
+    .knob-wrap:focus-visible .knob-cap {
+      border-color: var(--highlight);
+      box-shadow: 0 0 0 2px var(--highlight-soft);
+    }
+
+    .knob-ticks {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+
+    .knob-cap {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: var(--knob-face);
+      border: 2px solid var(--knob-ring);
+      position: relative;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.65), inset 0 1px 2px rgba(255, 255, 255, 0.08);
+      transition: border-color 0.12s ease;
+    }
+
+    .knob-wrap:hover .knob-cap,
+    .knob-wrap.dragging .knob-cap {
+      border-color: var(--highlight);
+    }
+
+    .knob-needle {
+      position: absolute;
+      top: 4px;
+      left: 50%;
+      width: 2.5px;
+      height: 13px;
+      transform: translateX(-50%);
+      background: var(--highlight);
+      box-shadow: 0 0 7px var(--highlight);
+    }
+
+    .knob-val {
+      margin-top: 3px;
+      font-family: var(--font-crt);
+      font-size: 17px;
+      line-height: 1;
+      letter-spacing: 0.06em;
+      color: var(--highlight);
+    }
+
+    /* Color Swatches & Highlight Channel Bar */
     .color-row {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 7px;
       flex-wrap: wrap;
     }
 
     input[type="color"] {
       -webkit-appearance: none;
       appearance: none;
-      width: 36px;
-      height: 36px;
-      border: 2px solid var(--panel-border);
-      border-radius: 9px;
-      background: none;
-      padding: 0;
+      width: 32px;
+      height: 32px;
+      border: 1px solid var(--border-strong);
+      background: var(--inset);
+      padding: 2px;
       cursor: pointer;
-      overflow: hidden;
     }
 
     input[type="color"]::-webkit-color-swatch-wrapper {
@@ -376,153 +508,141 @@
 
     input[type="color"]::-webkit-color-swatch {
       border: none;
-      border-radius: 6px;
     }
 
     .swatch {
-      width: 28px;
-      height: 28px;
-      border-radius: 50%;
-      border: 2px solid rgba(255, 255, 255, 0.2);
+      width: 26px;
+      height: 26px;
+      border: 1px solid rgba(255, 255, 255, 0.25);
       cursor: pointer;
-      transition: transform 0.12s ease, border-color 0.12s ease;
+      transition: transform 0.12s ease, border-color 0.12s ease, box-shadow 0.12s ease;
     }
 
     .swatch:hover {
-      transform: scale(1.12);
+      transform: scale(1.1);
+      border-color: var(--highlight);
     }
 
     .swatch.active {
-      border-color: var(--accent);
-      transform: scale(1.12);
+      border: 2px solid var(--highlight);
+      box-shadow: 0 0 8px var(--highlight);
+      transform: scale(1.08);
     }
 
-    /* Range Sliders */
-    input[type="range"] {
-      width: 100%;
-      height: 6px;
-      -webkit-appearance: none;
-      appearance: none;
-      background: rgba(255, 255, 255, 0.14);
-      border-radius: 999px;
-      outline: none;
+    .highlight-bank {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 5px;
+    }
+
+    .hi-swatch {
+      height: 26px;
+      border: 1px solid var(--panel-border);
+      background: var(--inset);
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      letter-spacing: 0.06em;
       cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
     }
 
-    input[type="range"]::-webkit-slider-thumb {
-      -webkit-appearance: none;
-      width: 18px;
-      height: 18px;
-      border-radius: 50%;
-      background: var(--accent);
-      border: 2px solid #fff;
-      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
-      cursor: pointer;
-      transition: transform 0.12s ease;
+    .hi-swatch i {
+      width: 7px;
+      height: 7px;
+      display: inline-block;
     }
 
-    input[type="range"]::-webkit-slider-thumb:hover {
-      transform: scale(1.12);
+    .hi-swatch.active {
+      border-color: var(--highlight);
+      color: var(--highlight);
+      background: var(--highlight-soft);
     }
 
-    input[type="range"]::-moz-range-thumb {
-      width: 18px;
-      height: 18px;
-      border-radius: 50%;
-      background: var(--accent);
-      border: 2px solid #fff;
-      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
-      cursor: pointer;
-    }
-
-    /* Segmented Chips & Toggles */
+    /* Segmented Chips & Hardware LED Switches */
     .chip-grid {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
-      gap: 6px;
+      gap: 5px;
     }
 
     .chip-wrap {
       display: flex;
       flex-wrap: wrap;
-      gap: 6px;
+      gap: 5px;
     }
 
     .chip-btn {
-      padding: 8px 10px;
-      border-radius: var(--radius-sm);
+      padding: 7px 9px;
       border: 1px solid var(--panel-border);
-      background: var(--surface);
+      background: var(--inset);
       color: var(--text-main);
-      font-family: var(--font-ui);
-      font-size: 12px;
-      font-weight: 600;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
       cursor: pointer;
-      transition: all 0.15s ease;
+      transition: all 0.14s ease;
       text-align: center;
     }
 
     .chip-btn:hover {
-      background: var(--surface-hover);
+      border-color: var(--highlight);
+      color: var(--highlight);
     }
 
     .chip-btn.active {
       background: var(--accent-soft);
       border-color: var(--accent);
-      color: #fff;
+      color: var(--accent);
     }
 
-    .toggle-row {
+    .led-bank {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 6px;
+    }
+
+    .led-switch {
+      height: 32px;
+      padding: 0 10px;
+      border: 1px solid var(--panel-border);
+      background: var(--inset);
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      cursor: pointer;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 8px 10px;
-      background: var(--surface);
-      border-radius: var(--radius-md);
-      font-size: 13px;
-      font-weight: 500;
+      transition: all 0.14s ease;
     }
 
-    .switch {
-      position: relative;
-      width: 40px;
-      height: 22px;
-      display: inline-block;
+    .led-switch:hover {
+      border-color: var(--highlight);
     }
 
-    .switch input {
-      opacity: 0;
-      width: 0;
-      height: 0;
+    .led-switch .pip {
+      width: 8px;
+      height: 8px;
+      background: var(--dim);
+      border: 1px solid var(--border-strong);
     }
 
-    .switch-slider {
-      position: absolute;
-      inset: 0;
-      background: rgba(255, 255, 255, 0.18);
-      border-radius: 999px;
-      cursor: pointer;
-      transition: 0.2s;
+    .led-switch.on {
+      border-color: var(--border-strong);
+      color: var(--text-main);
     }
 
-    .switch-slider::before {
-      content: "";
-      position: absolute;
-      width: 16px;
-      height: 16px;
-      left: 3px;
-      bottom: 3px;
-      background: #fff;
-      border-radius: 50%;
-      transition: 0.2s;
-    }
-
-    .switch input:checked + .switch-slider {
-      background: var(--accent);
-    }
-
-    .switch input:checked + .switch-slider::before {
-      transform: translateX(18px);
+    .led-switch.on .pip {
+      background: var(--highlight);
+      border-color: var(--highlight);
+      box-shadow: 0 0 9px var(--highlight);
     }
 
     /* Notepad */
@@ -534,21 +654,21 @@
     }
 
     .tool-pill {
-      height: 34px;
-      min-width: 34px;
-      padding: 0 10px;
-      border-radius: 8px;
+      height: 32px;
+      min-width: 32px;
+      padding: 0 9px;
       border: 1px solid var(--panel-border);
-      background: var(--surface);
+      background: var(--inset);
       color: var(--text-main);
-      font-size: 13px;
-      font-weight: 700;
+      font-family: var(--font-mono);
+      font-size: 12px;
       cursor: pointer;
-      transition: all 0.15s ease;
+      transition: all 0.14s ease;
     }
 
     .tool-pill:hover {
-      background: var(--surface-hover);
+      border-color: var(--highlight);
+      color: var(--highlight);
     }
 
     .tool-pill.active {
@@ -561,13 +681,12 @@
       width: 100%;
       min-height: 200px;
       flex: 1;
-      padding: 12px;
-      border-radius: var(--radius-md);
-      border: 1px solid var(--panel-border);
-      background: #141519;
+      padding: 11px;
+      border: 1px solid var(--border-strong);
+      background: #060608;
       color: #e5e7eb;
       font-family: 'Courier New', Courier, monospace;
-      font-size: 14px;
+      font-size: 13.5px;
       line-height: 1.55;
       resize: vertical;
       outline: none;
@@ -577,52 +696,76 @@
     .action-row {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 8px;
+      gap: 6px;
     }
 
     .btn-primary {
       width: 100%;
-      height: 38px;
-      border: none;
-      border-radius: var(--radius-md);
+      height: 36px;
+      border: 1px solid var(--accent);
       background: var(--accent);
       color: #fff;
-      font-family: var(--font-ui);
-      font-size: 13px;
-      font-weight: 600;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
       cursor: pointer;
-      transition: background 0.15s ease;
+      transition: filter 0.14s ease;
     }
 
     .btn-primary:hover {
-      background: var(--accent-hover);
+      filter: brightness(1.12);
     }
 
     .btn-secondary {
-      height: 38px;
-      border: 1px solid var(--panel-border);
-      border-radius: var(--radius-md);
-      background: var(--surface);
+      height: 36px;
+      border: 1px solid var(--border-strong);
+      background: var(--inset);
       color: var(--text-main);
-      font-family: var(--font-ui);
-      font-size: 13px;
-      font-weight: 600;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
       cursor: pointer;
-      transition: background 0.15s ease;
+      transition: all 0.14s ease;
     }
 
     .btn-secondary:hover {
-      background: var(--surface-hover);
+      border-color: var(--highlight);
+      color: var(--highlight);
     }
 
     .meta-note {
-      font-size: 11px;
+      font-size: 10.5px;
       color: var(--text-muted);
-      line-height: 1.45;
+      line-height: 1.5;
       padding: 8px 10px;
-      border-radius: 8px;
-      background: rgba(255, 255, 255, 0.04);
+      background: var(--inset);
+      border: 1px solid var(--panel-border);
       border-left: 2px solid var(--accent);
+    }
+
+    .meta-note strong {
+      color: var(--highlight);
+      font-weight: 400;
+    }
+
+    /* Panel Footer Hardware Strip */
+    .panel-footer {
+      border-top: 1px dashed var(--dash);
+      padding: 8px 12px;
+      background: var(--inset);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 9.5px;
+      letter-spacing: 0.11em;
+      color: var(--text-muted);
+      flex-shrink: 0;
+    }
+
+    .panel-footer span.hi {
+      color: var(--highlight);
     }
 
     /* Guide Modal */
@@ -630,7 +773,7 @@
       position: fixed;
       inset: 0;
       z-index: 50;
-      background: rgba(0, 0, 0, 0.62);
+      background: rgba(0, 0, 0, 0.72);
       backdrop-filter: blur(6px);
       display: none;
       align-items: center;
@@ -644,10 +787,10 @@
 
     .modal-card {
       width: 100%;
-      max-width: 440px;
-      background: #16171d;
-      border: 1px solid var(--panel-border);
-      border-radius: 18px;
+      max-width: 460px;
+      background: #0a0a0e;
+      border: 1px solid var(--border-strong);
+      border-top: 2px solid var(--accent);
       padding: 20px;
       box-shadow: var(--shadow);
       color: var(--text-main);
@@ -655,10 +798,14 @@
 
     .modal-card h2 {
       margin: 0 0 12px;
-      font-size: 17px;
+      font-family: var(--font-display);
+      font-size: 20px;
+      letter-spacing: 0.1em;
       display: flex;
       align-items: center;
       justify-content: space-between;
+      border-bottom: 1px dashed var(--dash);
+      padding-bottom: 10px;
     }
 
     .modal-list {
@@ -668,13 +815,14 @@
       display: flex;
       flex-direction: column;
       gap: 10px;
-      font-size: 13.5px;
-      line-height: 1.5;
-      color: #d1d5db;
+      font-size: 12.5px;
+      line-height: 1.55;
+      color: #c8c6c0;
     }
 
     .modal-list strong {
-      color: #fff;
+      color: var(--highlight);
+      font-weight: 400;
     }
 
     /* Toast Notification */
@@ -682,18 +830,19 @@
       position: fixed;
       bottom: max(18px, env(safe-area-inset-bottom));
       left: 50%;
-      transform: translateX(-50%) translateY(20px);
+      transform: translateX(-50%) translateY(18px);
       z-index: 40;
-      padding: 8px 16px;
-      border-radius: 999px;
-      background: rgba(18, 19, 23, 0.92);
-      border: 1px solid var(--panel-border);
-      color: #fff;
-      font-size: 13px;
-      font-weight: 600;
+      padding: 7px 14px;
+      background: #09090d;
+      border: 1px solid var(--highlight);
+      color: var(--highlight);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
       opacity: 0;
       pointer-events: none;
-      transition: opacity 0.2s ease, transform 0.2s ease;
+      transition: opacity 0.18s ease, transform 0.18s ease;
     }
 
     #toast.show {
@@ -713,7 +862,7 @@
       }
 
       .icon-btn {
-        padding: 0 8px;
+        padding: 0 7px;
       }
 
       #studioPanel {
@@ -722,8 +871,7 @@
         right: 8px;
         bottom: max(8px, env(safe-area-inset-bottom));
         width: auto;
-        max-height: 62dvh;
-        border-radius: 20px;
+        max-height: 64dvh;
       }
 
       #studioPanel.collapsed {
@@ -733,15 +881,15 @@
       .mobile-handle {
         display: flex;
         justify-content: center;
-        padding: 8px 0 2px;
+        padding: 7px 0 3px;
         cursor: pointer;
+        background: var(--inset);
       }
 
       .mobile-handle span {
-        width: 40px;
-        height: 4px;
-        border-radius: 999px;
-        background: rgba(255, 255, 255, 0.25);
+        width: 44px;
+        height: 3px;
+        background: var(--border-strong);
       }
     }
   </style>
@@ -750,17 +898,17 @@
   <div id="template">inkrealm</div>
   <canvas id="canvas"></canvas>
 
-  <!-- Floating Top Toolbar -->
+  <!-- Floating Top Hardware Toolbar -->
   <header class="topbar">
     <div class="bar-group">
-      <button id="togglePanelBtn" class="icon-btn active" title="Toggle Studio Panel" aria-label="Toggle Studio Panel">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <button id="togglePanelBtn" class="icon-btn active" title="Toggle Studio Rack" aria-label="Toggle Studio Rack">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square">
           <line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="14" y2="18"/>
         </svg>
       </button>
       <div class="brand">
         <span class="brand-dot"></span>
-        <span class="brand-title">INKREALM</span>
+        <span class="brand-title">INKREALM <span>//</span> BRUSH</span>
         <span class="sdf-badge">GPU SDF</span>
       </div>
     </div>
@@ -799,11 +947,17 @@
 
       <div class="divider-v"></div>
 
-      <button id="saveBtn" class="icon-btn" title="Save PNG">
+      <button id="saveBtn" class="icon-btn" title="Export Raw PNG">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
         </svg>
-        <span class="btn-label">Save</span>
+        <span class="btn-label">PNG</span>
+      </button>
+      <button id="savePlateBtn" class="icon-btn hi" title="Export Branded Archival Plate PNG">
+        <span class="btn-label">PLATE</span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="3" y="3" width="18" height="18"/><line x1="3" y1="17" x2="21" y2="17"/>
+        </svg>
       </button>
       <button id="helpBtn" class="icon-btn" title="Guide">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -813,26 +967,26 @@
     </div>
   </header>
 
-  <!-- Studio Control Panel -->
+  <!-- Studio Hardware Console Rack -->
   <aside id="studioPanel">
-    <div class="mobile-handle" id="mobileHandle" title="Close Panel"><span></span></div>
+    <div class="mobile-handle" id="mobileHandle" title="Close Rack"><span></span></div>
 
     <div class="panel-tabs">
-      <button class="tab-btn active" data-tab="brush">Brush</button>
-      <button class="tab-btn" data-tab="sdf">SDF FX</button>
-      <button class="tab-btn" data-tab="notepad">Notepad</button>
+      <button class="tab-btn active" data-tab="brush">01 BRUSH</button>
+      <button class="tab-btn" data-tab="sdf">02 SDF FX</button>
+      <button class="tab-btn" data-tab="notepad">03 NOTES</button>
     </div>
 
     <div class="panel-body">
       <!-- TAB 1: BRUSH -->
       <div id="tab-brush" class="tab-pane active">
         <div class="field">
-          <div class="field-header"><span>Brush Text</span></div>
-          <input type="text" id="textInput" placeholder="Type words or symbols..." value="inkrealm" autocomplete="off" />
+          <div class="field-header"><span><strong>[A]</strong> BRUSH STRING</span><span>LIVE</span></div>
+          <input type="text" id="textInput" placeholder="TYPE WORDS OR SYMBOLS..." value="inkrealm" autocomplete="off" />
         </div>
 
         <div class="field">
-          <div class="field-header"><span>Typeface</span></div>
+          <div class="field-header"><span><strong>[B]</strong> TYPEFACE</span><span>AC437 / SYS</span></div>
           <select id="fontSelect">
             <optgroup label="Soviet / Retro Ac437">
               <option value="Ac437 IBM BIOS">Ac437 IBM BIOS</option>
@@ -860,136 +1014,159 @@
           </select>
         </div>
 
+        <!-- ROTARY KNOBS: SIZE + SPACING -->
         <div class="field">
-          <div class="field-header"><span>Ink Color</span></div>
+          <div class="field-header"><span><strong>[C]</strong> BRUSH DIALS</span><span>DRAG / SCROLL</span></div>
+          <div class="knob-bank">
+            <div class="knob-unit">
+              <span class="knob-label">GLYPH SIZE</span>
+              <div class="knob-wrap" id="knobSize" tabindex="0" role="slider" aria-label="Glyph Size" title="Drag up/down or scroll. Double-click to reset.">
+                <svg class="knob-ticks" viewBox="0 0 64 64" aria-hidden="true"></svg>
+                <div class="knob-cap"><div class="knob-needle"></div></div>
+              </div>
+              <span class="knob-val" id="valSize">32 PX</span>
+            </div>
+
+            <div class="knob-unit">
+              <span class="knob-label">SPACING</span>
+              <div class="knob-wrap" id="knobSpacing" tabindex="0" role="slider" aria-label="Spacing" title="Drag up/down or scroll. Double-click to reset.">
+                <svg class="knob-ticks" viewBox="0 0 64 64" aria-hidden="true"></svg>
+                <div class="knob-cap"><div class="knob-needle"></div></div>
+              </div>
+              <span class="knob-val" id="valSpacing">22 PX</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="field">
+          <div class="field-header"><span><strong>[D]</strong> INK PIGMENT</span><span class="field-val" id="inkHexTag">#111111</span></div>
           <div class="color-row">
             <input type="color" id="colorPicker" value="#111111" aria-label="Ink Color" />
             <button class="swatch active" data-color="#111111" style="background:#111111" title="Obsidian Ink"></button>
-            <button class="swatch" data-color="#ff3333" style="background:#ff3333" title="Inkrealm Crimson"></button>
-            <button class="swatch" data-color="#1d4ed8" style="background:#1d4ed8" title="Cobalt"></button>
-            <button class="swatch" data-color="#00e676" style="background:#00e676" title="CRT Phosphor"></button>
-            <button class="swatch" data-color="#f59e0b" style="background:#f59e0b" title="Amber"></button>
+            <button class="swatch" data-color="#ff0033" style="background:#ff0033" title="Inkrealm Crimson"></button>
+            <button class="swatch" data-color="#ffe500" style="background:#ffe500" title="Phosphor Amber"></button>
+            <button class="swatch" data-color="#00e5ff" style="background:#00e5ff" title="Cyan Trace"></button>
+            <button class="swatch" data-color="#00ff88" style="background:#00ff88" title="CRT Green"></button>
             <button class="swatch" data-color="#f8fafc" style="background:#f8fafc" title="Chalk White"></button>
           </div>
         </div>
 
         <div class="field">
-          <div class="field-header">
-            <span>Size</span>
-            <span class="field-val"><span id="sizeValue">32</span>px</span>
-          </div>
-          <input type="range" id="sizeSlider" min="10" max="180" value="32" />
-        </div>
-
-        <div class="field">
-          <div class="field-header">
-            <span>Spacing</span>
-            <span class="field-val"><span id="spacingValue">22</span>px</span>
-          </div>
-          <input type="range" id="spacingSlider" min="4" max="140" value="22" />
-        </div>
-
-        <div class="field">
-          <div class="field-header"><span>Canvas Surface</span></div>
+          <div class="field-header"><span><strong>[E]</strong> CANVAS SURFACE</span><span>PAPER / CRT</span></div>
           <div class="chip-grid" id="surfacePicker">
-            <button class="chip-btn active" data-surface="white">White</button>
-            <button class="chip-btn" data-surface="cream">Archival</button>
-            <button class="chip-btn" data-surface="dark">Darkroom</button>
+            <button class="chip-btn active" data-surface="white">WHITE</button>
+            <button class="chip-btn" data-surface="cream">ARCHIVAL</button>
+            <button class="chip-btn" data-surface="dark">DARKROOM</button>
           </div>
         </div>
 
-        <label class="toggle-row">
-          <span>Follow Stroke Angle</span>
-          <span class="switch">
-            <input type="checkbox" id="rotateToggle" checked />
-            <span class="switch-slider"></span>
-          </span>
-        </label>
+        <div class="field">
+          <div class="field-header"><span><strong>[F]</strong> CONSOLE HIGHLIGHT</span><span class="field-val" id="hiChannelTag">AMBER</span></div>
+          <div class="highlight-bank">
+            <button class="hi-swatch active" data-hi="amber"><i style="background:#ffe500"></i>AMB</button>
+            <button class="hi-swatch" data-hi="cyan"><i style="background:#00e5ff"></i>CYN</button>
+            <button class="hi-swatch" data-hi="crimson"><i style="background:#ff0033"></i>RED</button>
+            <button class="hi-swatch" data-hi="phosphor"><i style="background:#00ff88"></i>GRN</button>
+          </div>
+        </div>
 
-        <label class="toggle-row">
-          <span>Show Center Watermark</span>
-          <span class="switch">
-            <input type="checkbox" id="watermarkToggle" checked />
-            <span class="switch-slider"></span>
-          </span>
-        </label>
+        <div class="field">
+          <div class="field-header"><span><strong>[G]</strong> KEYBANK SWITCHES</span><span>LED</span></div>
+          <div class="led-bank">
+            <button class="led-switch on" id="swRotate"><span>FOLLOW STROKE ANGLE</span><span class="pip"></span></button>
+            <button class="led-switch on" id="swWatermark"><span>CENTER WATERMARK</span><span class="pip"></span></button>
+            <button class="led-switch" id="swDisco"><span>DISCO CHROMATIC INK</span><span class="pip"></span></button>
+          </div>
+        </div>
       </div>
 
       <!-- TAB 2: GPU SDF SHADER FX -->
       <div id="tab-sdf" class="tab-pane">
         <div class="meta-note">
-          <strong>Live GPU Shader:</strong> Adjusting any SDF control below updates your entire artwork instantly with razor-sharp edges at any size.
+          <strong>LIVE GPU SHADER:</strong> Every dial below modulates your entire artwork in real time with resolution-independent SDF edges.
         </div>
 
         <div class="field">
-          <div class="field-header"><span>SDF Presets</span></div>
+          <div class="field-header"><span><strong>[A]</strong> SHADER PRESETS</span><span>5 STORED</span></div>
           <div class="chip-wrap" id="presetBar">
-            <button class="chip-btn active" data-preset="crisp">Crisp Ink</button>
-            <button class="chip-btn" data-preset="bleed">Analog Bleed</button>
-            <button class="chip-btn" data-preset="glow">CRT Glow</button>
-            <button class="chip-btn" data-preset="outline">Outline Stamp</button>
-            <button class="chip-btn" data-preset="heavy">Heavy Press</button>
+            <button class="chip-btn active" data-preset="crisp">CRISP INK</button>
+            <button class="chip-btn" data-preset="bleed">ANALOG BLEED</button>
+            <button class="chip-btn" data-preset="glow">CRT GLOW</button>
+            <button class="chip-btn" data-preset="outline">OUTLINE STAMP</button>
+            <button class="chip-btn" data-preset="heavy">HEAVY PRESS</button>
+          </div>
+        </div>
+
+        <!-- 2x2 ROTARY KNOB SHADER SYNTH BANK -->
+        <div class="field">
+          <div class="field-header"><span><strong>[B]</strong> SDF MODULATION DIALS</span><span>DBL-CLICK RST</span></div>
+          <div class="knob-bank">
+            <div class="knob-unit">
+              <span class="knob-label">INK WEIGHT</span>
+              <div class="knob-wrap" id="knobWeight" tabindex="0" role="slider" aria-label="Ink Weight" title="Drag up/down or scroll. Double-click to reset.">
+                <svg class="knob-ticks" viewBox="0 0 64 64" aria-hidden="true"></svg>
+                <div class="knob-cap"><div class="knob-needle"></div></div>
+              </div>
+              <span class="knob-val" id="valWeight">+0.00</span>
+            </div>
+
+            <div class="knob-unit">
+              <span class="knob-label">ANALOG BLEED</span>
+              <div class="knob-wrap" id="knobBleed" tabindex="0" role="slider" aria-label="Analog Bleed" title="Drag up/down or scroll. Double-click to reset.">
+                <svg class="knob-ticks" viewBox="0 0 64 64" aria-hidden="true"></svg>
+                <div class="knob-cap"><div class="knob-needle"></div></div>
+              </div>
+              <span class="knob-val" id="valBleed">0%</span>
+            </div>
+
+            <div class="knob-unit">
+              <span class="knob-label">GLOW / HALO</span>
+              <div class="knob-wrap" id="knobGlow" tabindex="0" role="slider" aria-label="Glow Halo" title="Drag up/down or scroll. Double-click to reset.">
+                <svg class="knob-ticks" viewBox="0 0 64 64" aria-hidden="true"></svg>
+                <div class="knob-cap"><div class="knob-needle"></div></div>
+              </div>
+              <span class="knob-val" id="valGlow">0%</span>
+            </div>
+
+            <div class="knob-unit">
+              <span class="knob-label">SDF OUTLINE</span>
+              <div class="knob-wrap" id="knobOutline" tabindex="0" role="slider" aria-label="SDF Outline" title="Drag up/down or scroll. Double-click to reset.">
+                <svg class="knob-ticks" viewBox="0 0 64 64" aria-hidden="true"></svg>
+                <div class="knob-cap"><div class="knob-needle"></div></div>
+              </div>
+              <span class="knob-val" id="valOutline">0%</span>
+            </div>
           </div>
         </div>
 
         <div class="field">
-          <div class="field-header">
-            <span>Ink Weight</span>
-            <span class="field-val" id="weightValue">0.00</span>
-          </div>
-          <input type="range" id="weightSlider" min="-15" max="18" value="0" />
-        </div>
-
-        <div class="field">
-          <div class="field-header">
-            <span>Tactile Ink Bleed</span>
-            <span class="field-val"><span id="bleedValue">0</span>%</span>
-          </div>
-          <input type="range" id="bleedSlider" min="0" max="100" value="0" />
-        </div>
-
-        <div class="field">
-          <div class="field-header">
-            <span>Glow / Halo</span>
-            <span class="field-val"><span id="glowValue">0</span>%</span>
-          </div>
-          <input type="range" id="glowSlider" min="0" max="100" value="0" />
-        </div>
-
-        <div class="field">
-          <div class="field-header"><span>Glow Color</span></div>
+          <div class="field-header"><span><strong>[C]</strong> GLOW PHOSPHOR</span><span class="field-val" id="glowHexTag">#FF0033</span></div>
           <div class="color-row">
-            <input type="color" id="glowColorPicker" value="#ff3333" aria-label="Glow Color" />
-            <button class="swatch" data-glow="#ff3333" style="background:#ff3333"></button>
+            <input type="color" id="glowColorPicker" value="#ff0033" aria-label="Glow Color" />
+            <button class="swatch active" data-glow="#ff0033" style="background:#ff0033"></button>
             <button class="swatch" data-glow="#00ff88" style="background:#00ff88"></button>
-            <button class="swatch" data-glow="#38bdf8" style="background:#38bdf8"></button>
-            <button class="swatch" data-glow="#facc15" style="background:#facc15"></button>
-            <button class="swatch" data-glow="#e879f9" style="background:#e879f9"></button>
+            <button class="swatch" data-glow="#00e5ff" style="background:#00e5ff"></button>
+            <button class="swatch" data-glow="#ffe500" style="background:#ffe500"></button>
+            <button class="swatch" data-glow="#ff4dff" style="background:#ff4dff"></button>
           </div>
         </div>
 
         <div class="field">
-          <div class="field-header">
-            <span>SDF Outline</span>
-            <span class="field-val"><span id="outlineValue">0</span>%</span>
-          </div>
-          <input type="range" id="outlineSlider" min="0" max="100" value="0" />
-        </div>
-
-        <div class="field">
-          <div class="field-header"><span>Outline Color</span></div>
+          <div class="field-header"><span><strong>[D]</strong> OUTLINE COLOR</span><span class="field-val" id="outHexTag">#FF0033</span></div>
           <div class="color-row">
-            <input type="color" id="outlineColorPicker" value="#ff3333" aria-label="Outline Color" />
-            <button class="swatch" data-outline="#ff3333" style="background:#ff3333"></button>
+            <input type="color" id="outlineColorPicker" value="#ff0033" aria-label="Outline Color" />
+            <button class="swatch active" data-outline="#ff0033" style="background:#ff0033"></button>
             <button class="swatch" data-outline="#111111" style="background:#111111"></button>
             <button class="swatch" data-outline="#ffffff" style="background:#ffffff"></button>
-            <button class="swatch" data-outline="#38bdf8" style="background:#38bdf8"></button>
+            <button class="swatch" data-outline="#ffe500" style="background:#ffe500"></button>
+            <button class="swatch" data-outline="#00e5ff" style="background:#00e5ff"></button>
           </div>
         </div>
       </div>
 
       <!-- TAB 3: NOTEPAD -->
       <div id="tab-notepad" class="tab-pane">
+        <div class="field-header"><span><strong>[A]</strong> SCRATCHPAD</span><span>AUTO-SAVED</span></div>
         <div class="notepad-toolbar">
           <button id="boldBtn" class="tool-pill" title="Bold">B</button>
           <button id="italicBtn" class="tool-pill" title="Italic"><i>I</i></button>
@@ -1016,32 +1193,37 @@
 
         <textarea id="notepad" placeholder="Draft poems, phrases, or brush strings here..."></textarea>
 
-        <button id="sendToBrushBtn" class="btn-primary">Use Notepad Text as Brush</button>
+        <button id="sendToBrushBtn" class="btn-primary">LOAD NOTEPAD &rarr; BRUSH</button>
 
         <div class="action-row">
-          <button id="saveNotepadBtn" class="btn-secondary">Save .TXT</button>
-          <button id="uploadNotepadTrigger" class="btn-secondary">Upload .TXT</button>
+          <button id="saveNotepadBtn" class="btn-secondary">$ SAVE .TXT ⏎</button>
+          <button id="uploadNotepadTrigger" class="btn-secondary">UPLOAD .TXT</button>
           <input type="file" id="uploadNotepadBtn" accept=".txt" style="display: none;" />
         </div>
       </div>
     </div>
+
+    <div class="panel-footer">
+      <span>INKREALM.INFO // SDF ENGINE</span>
+      <span class="hi" id="stampCountTag">0000 STAMPS</span>
+    </div>
   </aside>
 
-  <!-- Readable Guide Modal -->
+  <!-- Guide Modal -->
   <div id="guideModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="guideTitle">
     <div class="modal-card">
       <h2 id="guideTitle">
-        <span>How to Use INKREALM SDF Brush</span>
+        <span>INKREALM // GPU SDF BRUSH</span>
         <button id="closeGuideBtn" class="icon-btn" aria-label="Close">&times;</button>
       </h2>
       <ul class="modal-list">
-        <li><strong>Draw with Typography:</strong> Type any word or sentence in the <em>Brush</em> tab and drag across the canvas. Tap once to stamp a single character.</li>
-        <li><strong>GPU SDF Shaders:</strong> Open the <em>SDF FX</em> tab to try <strong>Analog Bleed</strong>, <strong>CRT Glow</strong>, <strong>Outlines</strong>, and <strong>Ink Weight</strong>. Effects apply live to everything on the canvas—even after you draw.</li>
-        <li><strong>Surface Modes:</strong> Switch between <em>White</em>, <em>Archival Cream</em>, and <em>Darkroom</em> (ideal for glowing neon typography).</li>
-        <li><strong>Notepad Integration:</strong> Notes auto-save in your browser. Tap <em>Use Notepad Text as Brush</em> to paint directly with your writing.</li>
-        <li><strong>Shortcuts:</strong> <strong>B</strong> Draw, <strong>E</strong> Erase, <strong>Ctrl/Cmd+Z</strong> Undo, <strong>Ctrl/Cmd+Shift+Z</strong> Redo.</li>
+        <li><strong>DRAW WITH TYPOGRAPHY:</strong> Type any word or sentence in <em>01 BRUSH</em> and drag across the canvas. Tap once to stamp a single glyph.</li>
+        <li><strong>HARDWARE KNOBS:</strong> Drag up/down, scroll the wheel, or use arrow keys on any potentiometer dial. Double-click a knob to snap back to default.</li>
+        <li><strong>LIVE GPU SDF SHADERS:</strong> Dial in <em>Analog Bleed</em>, <em>CRT Glow</em>, <em>SDF Outline</em>, and <em>Ink Weight</em> in <em>02 SDF FX</em>—changes apply live to existing strokes.</li>
+        <li><strong>DISCO CHROMATIC INK:</strong> Toggle the <em>DISCO CHROMATIC INK</em> LED switch in <em>01 BRUSH</em> to cycle vivid neon hues glyph-by-glyph as you paint.</li>
+        <li><strong>EXPORTS &amp; SHORTCUTS:</strong> Use <strong>PNG</strong> for raw artwork or <strong>PLATE</strong> for a framed Inkrealm archival specimen. Keys: <strong>B</strong> Draw, <strong>E</strong> Erase, <strong>Ctrl/Cmd+Z</strong> Undo, <strong>Ctrl/Cmd+Shift+Z</strong> Redo.</li>
       </ul>
-      <button id="closeGuideFooter" class="btn-primary">Start Drawing</button>
+      <button id="closeGuideFooter" class="btn-primary">ENGAGE CANVAS</button>
     </div>
   </div>
 
@@ -1057,7 +1239,6 @@
   const SDF_SPREAD = 8.0;
   const INF = 1e20;
 
-  // Reusable EDT scratch buffers for zero-GC glyph generation
   const edtGridOuter = new Float64Array(CELL_SIZE * CELL_SIZE);
   const edtGridInner = new Float64Array(CELL_SIZE * CELL_SIZE);
   const edtF = new Float64Array(CELL_SIZE);
@@ -1173,7 +1354,6 @@
   const glyphCache = new Map();
   let nextAtlasSlot = 0;
 
-  // Create SDF Atlas Texture (LUMINANCE, LINEAR filtering)
   const atlasTex = gl.createTexture();
   gl.bindTexture(gl.TEXTURE_2D, atlasTex);
   gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
@@ -1192,7 +1372,6 @@
     if (entry) return entry;
 
     if (nextAtlasSlot >= ATLAS_MAX_SLOTS) {
-      // Rare overflow reset: clear atlas and rebuild cleanly
       glyphCache.clear();
       nextAtlasSlot = 0;
     }
@@ -1228,7 +1407,6 @@
     renderScene();
   }
 
-  // Shader Compilation Helpers
   function compileShader(type, src) {
     const s = gl.createShader(type);
     gl.shaderSource(s, src);
@@ -1250,7 +1428,6 @@
     return p;
   }
 
-  // Pass 1: SDF Glyph & Eraser Shader (renders into offscreen FBO)
   const sdfVS = `
     attribute vec2 aPos;
     attribute vec2 aUv;
@@ -1327,7 +1504,6 @@
     }
 
     void main() {
-      // Eraser pass: smooth analytical circular SDF
       if (vMode > 0.5) {
         float dist = 0.5 - length(vLocalUv - 0.5);
         float aa = max(0.01, 1.6 / max(vQuadPx, 1.0));
@@ -1346,13 +1522,11 @@
       }
 
       float dist = rawDist + bleedNoise;
-      // Analytical 1px anti-aliasing width from cell/spread geometry
       float aa = max(0.004, 2.9 / max(vQuadPx, 1.0));
       float edge = 0.5 - uWeight;
 
       float fillAlpha = smoothstep(edge - aa, edge + aa, dist);
 
-      // Subtle fibrous ink texture inside stroke when bleed is active
       if (uBleed > 0.001 && fillAlpha > 0.01) {
         float grain = fbm(paperCoord * 0.38);
         fillAlpha *= mix(1.0, 0.84 + 0.16 * grain, uBleed * 0.85);
@@ -1360,7 +1534,6 @@
 
       vec4 outCol = vec4(0.0);
 
-      // Layer 1: Outer Glow / Halo
       if (uGlow > 0.001) {
         float glowSpan = 0.10 + uGlow * 0.36;
         float g = smoothstep(edge - glowSpan, edge + 0.02, rawDist);
@@ -1368,14 +1541,12 @@
         outCol = vec4(uGlowColor * glowAlpha, glowAlpha);
       }
 
-      // Layer 2: Crisp SDF Outline
       if (uOutline > 0.001) {
         float outEdge = edge - uOutline * 0.22;
         float outlineAlpha = smoothstep(outEdge - aa, outEdge + aa, dist);
         outCol = premulOver(vec4(uOutlineColor * outlineAlpha, outlineAlpha), outCol);
       }
 
-      // Layer 3: Main Ink Fill
       outCol = premulOver(vec4(vColor * fillAlpha, fillAlpha), outCol);
 
       if (outCol.a < 0.002) discard;
@@ -1383,7 +1554,6 @@
     }
   `;
 
-  // Pass 2: Composite FBO onto Canvas Background (with subtle paper grain)
   const compVS = `
     attribute vec2 aPos;
     varying vec2 vUv;
@@ -1417,7 +1587,6 @@
   const sdfProg = createProgram(sdfVS, sdfFS);
   const compProg = createProgram(compVS, compFS);
 
-  // Attribute & Uniform Locations
   const sdfLoc = {
     aPos: gl.getAttribLocation(sdfProg, 'aPos'),
     aUv: gl.getAttribLocation(sdfProg, 'aUv'),
@@ -1444,7 +1613,6 @@
     uResolution: gl.getUniformLocation(compProg, 'uResolution')
   };
 
-  // Buffers
   const quadVbo = gl.createBuffer();
   const fsVbo = gl.createBuffer();
   gl.bindBuffer(gl.ARRAY_BUFFER, fsVbo);
@@ -1453,7 +1621,6 @@
     -1,  1,  1, -1,   1, 1
   ]), gl.STATIC_DRAW);
 
-  // Offscreen FBO for Artwork Layer
   const fbo = gl.createFramebuffer();
   const fboTex = gl.createTexture();
   gl.bindTexture(gl.TEXTURE_2D, fboTex);
@@ -1463,12 +1630,19 @@
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
 
   /* =========================================================================
-     3. APPLICATION STATE
+     3. APPLICATION STATE & HIGHLIGHT CHANNELS
      ========================================================================= */
+  const HIGHLIGHT_CHANNELS = {
+    amber:    { name: 'AMBER',    col: '#ffe500', soft: 'rgba(255,229,0,0.16)', fg: '#050505' },
+    cyan:     { name: 'CYAN',     col: '#00e5ff', soft: 'rgba(0,229,255,0.16)', fg: '#050505' },
+    crimson:  { name: 'CRIMSON',  col: '#ff0033', soft: 'rgba(255,0,51,0.18)',  fg: '#ffffff' },
+    phosphor: { name: 'PHOSPHOR', col: '#00ff88', soft: 'rgba(0,255,136,0.16)', fg: '#050505' }
+  };
+
   const SURFACES = {
     white: { rgb: [1.0, 1.0, 1.0], grain: 0.008, watermark: 'rgba(0, 0, 0, 0.08)' },
-    cream: { rgb: [0.96, 0.94, 0.89], grain: 0.025, watermark: 'rgba(60, 45, 30, 0.09)' },
-    dark:  { rgb: [0.067, 0.071, 0.086], grain: 0.015, watermark: 'rgba(255, 255, 255, 0.08)' }
+    cream: { rgb: [0.95, 0.92, 0.85], grain: 0.025, watermark: 'rgba(60, 45, 30, 0.09)' },
+    dark:  { rgb: [0.039, 0.041, 0.052], grain: 0.016, watermark: 'rgba(255, 255, 255, 0.08)' }
   };
 
   const PRESETS = {
@@ -1487,14 +1661,17 @@
     size: 32,
     spacing: 22,
     rotateToPath: true,
+    discoInk: false,
+    discoHue: 0,
     surface: 'white',
+    hiChannel: 'amber',
     sdf: {
       weight: 0.0,
       bleed: 0.0,
       glow: 0.0,
-      glowColor: '#ff3333',
+      glowColor: '#ff0033',
       outline: 0.0,
-      outlineColor: '#ff3333'
+      outlineColor: '#ff0033'
     },
     strokes: [],
     redoStack: [],
@@ -1514,10 +1691,19 @@
     return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
   }
 
+  function hslToRgb(h, s, l) {
+    const a = s * Math.min(l, 1 - l);
+    const f = (n) => {
+      const k = (n + h / 30) % 12;
+      return l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1));
+    };
+    return [f(0), f(8), f(4)];
+  }
+
   /* =========================================================================
      4. RENDER LOOP (BATCHED GPU VERTEX UPLOAD)
      ========================================================================= */
-  const FLOATS_PER_VERT = 11; // x, y, u, v, lu, lv, r, g, b, quadPx, mode
+  const FLOATS_PER_VERT = 11;
   const FLOATS_PER_QUAD = FLOATS_PER_VERT * 6;
   let vertexCapacity = 2048;
   let vertexArray = new Float32Array(vertexCapacity * FLOATS_PER_QUAD);
@@ -1561,18 +1747,25 @@
     }
   }
 
+  const stampCountTag = document.getElementById('stampCountTag');
+
   function renderScene() {
     const w = canvas.width;
     const h = canvas.height;
     const dpr = state.dpr;
 
-    // 1. Render all strokes in order into the offscreen FBO
     gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
     gl.viewport(0, 0, w, h);
     gl.clearColor(0, 0, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT);
 
-    if (state.strokes.length > 0) {
+    let totalQuads = 0;
+    for (let i = 0; i < state.strokes.length; i++) {
+      totalQuads += state.strokes[i].stamps.length;
+    }
+    stampCountTag.textContent = `${String(totalQuads).padStart(4, '0')} STAMPS`;
+
+    if (totalQuads > 0) {
       gl.useProgram(sdfProg);
       gl.uniform2f(sdfLoc.uResolution, w, h);
       gl.uniform1i(sdfLoc.uAtlas, 0);
@@ -1588,14 +1781,8 @@
 
       gl.activeTexture(gl.TEXTURE0);
       gl.bindTexture(gl.TEXTURE_2D, atlasTex);
-
       gl.enable(gl.BLEND);
 
-      // Group consecutive strokes of the same mode to minimize draw calls
-      let totalQuads = 0;
-      for (let i = 0; i < state.strokes.length; i++) {
-        totalQuads += state.strokes[i].stamps.length;
-      }
       ensureVertexCapacity(totalQuads);
 
       const batches = [];
@@ -1672,7 +1859,6 @@
       }
     }
 
-    // 2. Composite FBO onto the main screen over chosen paper surface
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.viewport(0, 0, w, h);
     gl.disable(gl.BLEND);
@@ -1729,15 +1915,21 @@
       const str = state.text || 'inkrealm';
       const char = str[state.textIndex % str.length];
       state.textIndex++;
-      // Advance index on spaces without pushing empty quads
       if (char.trim().length > 0) {
+        let rgb;
+        if (state.discoInk) {
+          state.discoHue = (state.discoHue + 22) % 360;
+          rgb = hslToRgb(state.discoHue, 1.0, state.surface === 'dark' ? 0.62 : 0.48);
+        } else {
+          rgb = hexToRgb(state.color);
+        }
         state.currentStroke.stamps.push({
           x, y,
           angle: state.rotateToPath ? angle : 0,
           size: state.size,
           char,
           font: state.font,
-          rgb: hexToRgb(state.color)
+          rgb
         });
       }
     } else {
@@ -1750,7 +1942,6 @@
     state.activePointerId = e.pointerId;
     canvas.setPointerCapture(e.pointerId);
 
-    // Auto-tuck mobile sheet when user starts drawing
     if (window.innerWidth <= 768 && !studioPanel.classList.contains('collapsed')) {
       setPanelOpen(false);
     }
@@ -1769,7 +1960,6 @@
     state.redoStack.length = 0;
     updateHistoryButtons();
 
-    // Stamp immediately on tap/press
     addStamp(x, y, 0);
     requestRender();
   });
@@ -1790,18 +1980,12 @@
     const step = state.mode === 'erase' ? Math.max(4, state.size * 0.28) : state.spacing;
 
     state.distanceTraveled += dist;
-    let curX = state.lastX;
-    let curY = state.lastY;
     const ux = dx / dist;
     const uy = dy / dist;
 
     while (state.distanceTraveled >= step) {
       const overshoot = state.distanceTraveled - step;
-      const stampX = x - ux * overshoot;
-      const stampY = y - uy * overshoot;
-      addStamp(stampX, stampY, angle);
-      curX = stampX;
-      curY = stampY;
+      addStamp(x - ux * overshoot, y - uy * overshoot, angle);
       state.distanceTraveled -= step;
     }
 
@@ -1821,7 +2005,98 @@
   canvas.addEventListener('pointercancel', endPointer);
 
   /* =========================================================================
-     6. UI CONTROLS, PRESETS, NOTEPAD & SHORTCUTS
+     6. HARDWARE ROTARY POTENTIOMETER ENGINE
+     ========================================================================= */
+  function initRotaryKnob({ elId, valId, min, max, step, initial, format, onChange }) {
+    const wrap = document.getElementById(elId);
+    const valEl = document.getElementById(valId);
+    const cap = wrap.querySelector('.knob-cap');
+    const svg = wrap.querySelector('.knob-ticks');
+
+    const tickCount = 11;
+    let ticksMarkup = '';
+    for (let i = 0; i < tickCount; i++) {
+      const deg = -135 + (i / (tickCount - 1)) * 270;
+      const rad = (deg - 90) * (Math.PI / 180);
+      const r1 = 25.5;
+      const r2 = (i === 0 || i === 5 || i === 10) ? 30.5 : 28.5;
+      const x1 = 32 + Math.cos(rad) * r1;
+      const y1 = 32 + Math.sin(rad) * r1;
+      const x2 = 32 + Math.cos(rad) * r2;
+      const y2 = 32 + Math.sin(rad) * r2;
+      const stroke = (i === 0 || i === 5 || i === 10) ? 'var(--text-muted)' : 'var(--border-strong)';
+      ticksMarkup += `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${stroke}" stroke-width="${i === 5 ? 1.6 : 1.1}" />`;
+    }
+    svg.innerHTML = ticksMarkup;
+
+    let current = initial;
+    let dragging = false;
+    let startY = 0;
+    let startX = 0;
+    let startVal = initial;
+
+    function setVal(v, silent = false) {
+      const clamped = Math.max(min, Math.min(max, v));
+      const snapped = Math.round(clamped / step) * step;
+      current = Number(snapped.toFixed(4));
+      const norm = (current - min) / (max - min);
+      const deg = -135 + norm * 270;
+      cap.style.transform = `rotate(${deg.toFixed(1)}deg)`;
+      valEl.textContent = format(current);
+      wrap.setAttribute('aria-valuemin', String(min));
+      wrap.setAttribute('aria-valuemax', String(max));
+      wrap.setAttribute('aria-valuenow', String(current));
+      if (!silent) onChange(current);
+    }
+
+    wrap.addEventListener('pointerdown', (e) => {
+      dragging = true;
+      startY = e.clientY;
+      startX = e.clientX;
+      startVal = current;
+      wrap.classList.add('dragging');
+      wrap.setPointerCapture(e.pointerId);
+      e.preventDefault();
+    });
+
+    wrap.addEventListener('pointermove', (e) => {
+      if (!dragging) return;
+      const delta = (startY - e.clientY) + (e.clientX - startX) * 0.45;
+      const sensitivity = (max - min) / 140;
+      setVal(startVal + delta * sensitivity);
+    });
+
+    const endDrag = (e) => {
+      if (!dragging) return;
+      dragging = false;
+      wrap.classList.remove('dragging');
+      try { wrap.releasePointerCapture(e.pointerId); } catch (_) {}
+    };
+    wrap.addEventListener('pointerup', endDrag);
+    wrap.addEventListener('pointercancel', endDrag);
+
+    wrap.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      const dir = e.deltaY < 0 ? 1 : -1;
+      const wheelMult = (max - min) >= 80 ? 3 : 1;
+      setVal(current + dir * step * wheelMult);
+    }, { passive: false });
+
+    wrap.addEventListener('dblclick', () => setVal(initial));
+
+    wrap.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowUp' || e.key === 'ArrowRight') { e.preventDefault(); setVal(current + step); }
+      if (e.key === 'ArrowDown' || e.key === 'ArrowLeft') { e.preventDefault(); setVal(current - step); }
+      if (e.key === 'Home') { e.preventDefault(); setVal(min); }
+      if (e.key === 'End') { e.preventDefault(); setVal(max); }
+    });
+
+    setVal(initial, true);
+    return { setVal, getVal: () => current };
+  }
+
+  /* =========================================================================
+     7. UI CONTROLS, HIGHLIGHT CHANNEL, PRESETS, EXPORTS & NOTEPAD
      ========================================================================= */
   const studioPanel = document.getElementById('studioPanel');
   const togglePanelBtn = document.getElementById('togglePanelBtn');
@@ -1837,20 +2112,32 @@
     toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2100);
   }
 
+  function applyHighlightChannel(key) {
+    const ch = HIGHLIGHT_CHANNELS[key] || HIGHLIGHT_CHANNELS.amber;
+    state.hiChannel = key;
+    document.documentElement.style.setProperty('--highlight', ch.col);
+    document.documentElement.style.setProperty('--highlight-soft', ch.soft);
+    document.documentElement.style.setProperty('--highlight-fg', ch.fg);
+    document.getElementById('hiChannelTag').textContent = ch.name;
+    document.querySelectorAll('.hi-swatch').forEach(b => {
+      b.classList.toggle('active', b.dataset.hi === key);
+    });
+  }
+
+  document.querySelectorAll('.hi-swatch').forEach(btn => {
+    btn.addEventListener('click', () => applyHighlightChannel(btn.dataset.hi));
+  });
+
   function setPanelOpen(open) {
     studioPanel.classList.toggle('collapsed', !open);
     togglePanelBtn.classList.toggle('active', open);
   }
 
-  // Start collapsed on small mobile screens so canvas is immediately usable
-  if (window.innerWidth <= 768) {
-    setPanelOpen(false);
-  }
+  if (window.innerWidth <= 768) setPanelOpen(false);
 
   togglePanelBtn.addEventListener('click', () => {
     setPanelOpen(studioPanel.classList.contains('collapsed'));
   });
-
   mobileHandle.addEventListener('click', () => setPanelOpen(false));
 
   // Panel Tabs
@@ -1863,7 +2150,7 @@
     });
   });
 
-  // Mode & History Buttons
+  // Mode & History
   const drawBtn = document.getElementById('drawBtn');
   const eraseBtn = document.getElementById('eraseBtn');
 
@@ -1900,26 +2187,165 @@
     state.textIndex = 0;
     updateHistoryButtons();
     requestRender();
-    showToast('Canvas cleared');
+    showToast('CANVAS CLEARED');
   });
 
+  // Raw PNG Export
   document.getElementById('saveBtn').addEventListener('click', () => {
     renderScene();
     const link = document.createElement('a');
     link.download = 'inkrealm-sdf.png';
     link.href = canvas.toDataURL('image/png');
     link.click();
-    showToast('Saved inkrealm-sdf.png');
+    showToast('SAVED INKREALM-SDF.PNG');
+  });
+
+  // Branded Archival Plate Export
+  document.getElementById('savePlateBtn').addEventListener('click', () => {
+    renderScene();
+    const padX = 48;
+    const headH = 104;
+    const footH = 110;
+    const artW = canvas.width;
+    const artH = canvas.height;
+
+    const out = document.createElement('canvas');
+    out.width = artW + padX * 2;
+    out.height = artH + headH + footH;
+    const octx = out.getContext('2d');
+
+    const hi = HIGHLIGHT_CHANNELS[state.hiChannel].col;
+    octx.fillStyle = '#09090d';
+    octx.fillRect(0, 0, out.width, out.height);
+
+    // Outer archival hairline + crimson top bar
+    octx.strokeStyle = '#3b3b47';
+    octx.lineWidth = 2;
+    octx.strokeRect(18, 18, out.width - 36, out.height - 36);
+    octx.fillStyle = '#ff0033';
+    octx.fillRect(18, 18, out.width - 36, 5);
+
+    // Header text
+    octx.fillStyle = '#eeece6';
+    octx.font = '700 30px "Almendra", Georgia, serif';
+    octx.textAlign = 'left';
+    octx.textBaseline = 'top';
+    octx.fillText('INKREALM // GPU SDF TEXT BRUSH', padX, 40);
+
+    octx.fillStyle = hi;
+    octx.font = '400 16px "Share Tech Mono", monospace';
+    octx.textAlign = 'right';
+    octx.fillText(`FONT: ${state.font.toUpperCase()}`, out.width - padX, 46);
+
+    octx.fillStyle = '#7f7f8c';
+    octx.font = '400 14px "Share Tech Mono", monospace';
+    octx.textAlign = 'left';
+    const previewStr = state.text.length > 52 ? state.text.slice(0, 49) + '...' : state.text;
+    octx.fillText(`STRING // "${previewStr.toUpperCase()}"`, padX, 76);
+
+    // Artwork
+    octx.drawImage(canvas, padX, headH);
+    octx.strokeStyle = '#3b3b47';
+    octx.lineWidth = 2;
+    octx.strokeRect(padX, headH, artW, artH);
+
+    // Footer telemetry
+    const fy = headH + artH + 24;
+    octx.fillStyle = hi;
+    octx.font = '400 15px "Share Tech Mono", monospace';
+    octx.textAlign = 'left';
+    octx.fillText(
+      `WT ${(state.sdf.weight >= 0 ? '+' : '') + state.sdf.weight.toFixed(2)}  ·  BLEED ${Math.round(state.sdf.bleed * 100)}%  ·  GLOW ${Math.round(state.sdf.glow * 100)}%  ·  OUTLINE ${Math.round(state.sdf.outline * 100)}%`,
+      padX, fy
+    );
+
+    octx.fillStyle = '#7f7f8c';
+    octx.font = '400 13px "Share Tech Mono", monospace';
+    octx.fillText('ARCHIVE PLATE // INKREALM.INFO // WORDSTAR.NEXUS', padX, fy + 34);
+    octx.textAlign = 'right';
+    octx.fillText(new Date().toISOString().replace('T', ' ').slice(0, 19) + ' UTC', out.width - padX, fy + 34);
+
+    out.toBlob((blob) => {
+      if (!blob) return;
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'inkrealm-sdf-plate.png';
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showToast('SAVED BRANDED PLATE PNG');
+    }, 'image/png');
+  });
+
+  // Init Brush Knobs
+  initRotaryKnob({
+    elId: 'knobSize', valId: 'valSize',
+    min: 10, max: 180, step: 2, initial: 32,
+    format: v => `${Math.round(v)} PX`,
+    onChange: v => { state.size = Math.round(v); }
+  });
+
+  initRotaryKnob({
+    elId: 'knobSpacing', valId: 'valSpacing',
+    min: 4, max: 140, step: 2, initial: 22,
+    format: v => `${Math.round(v)} PX`,
+    onChange: v => { state.spacing = Math.round(v); }
+  });
+
+  // Init SDF Shader Knobs
+  function clearActivePreset() {
+    document.querySelectorAll('#presetBar .chip-btn').forEach((b) => b.classList.remove('active'));
+  }
+
+  const knobWeight = initRotaryKnob({
+    elId: 'knobWeight', valId: 'valWeight',
+    min: -15, max: 18, step: 1, initial: 0,
+    format: v => `${v >= 0 ? '+' : ''}${(v / 100).toFixed(2)}`,
+    onChange: v => {
+      clearActivePreset();
+      state.sdf.weight = v / 100;
+      requestRender();
+    }
+  });
+
+  const knobBleed = initRotaryKnob({
+    elId: 'knobBleed', valId: 'valBleed',
+    min: 0, max: 100, step: 2, initial: 0,
+    format: v => `${Math.round(v)}%`,
+    onChange: v => {
+      clearActivePreset();
+      state.sdf.bleed = v / 100;
+      requestRender();
+    }
+  });
+
+  const knobGlow = initRotaryKnob({
+    elId: 'knobGlow', valId: 'valGlow',
+    min: 0, max: 100, step: 2, initial: 0,
+    format: v => `${Math.round(v)}%`,
+    onChange: v => {
+      clearActivePreset();
+      state.sdf.glow = v / 100;
+      requestRender();
+    }
+  });
+
+  const knobOutline = initRotaryKnob({
+    elId: 'knobOutline', valId: 'valOutline',
+    min: 0, max: 100, step: 2, initial: 0,
+    format: v => `${Math.round(v)}%`,
+    onChange: v => {
+      clearActivePreset();
+      state.sdf.outline = v / 100;
+      requestRender();
+    }
   });
 
   // Brush Inputs
   const textInput = document.getElementById('textInput');
   const fontSelect = document.getElementById('fontSelect');
   const colorPicker = document.getElementById('colorPicker');
-  const sizeSlider = document.getElementById('sizeSlider');
-  const spacingSlider = document.getElementById('spacingSlider');
-  const sizeValue = document.getElementById('sizeValue');
-  const spacingValue = document.getElementById('spacingValue');
+  const inkHexTag = document.getElementById('inkHexTag');
 
   textInput.addEventListener('input', (e) => {
     state.text = e.target.value || 'inkrealm';
@@ -1942,6 +2368,7 @@
   function setInkColor(hex) {
     state.color = hex;
     colorPicker.value = hex;
+    inkHexTag.textContent = hex.toUpperCase();
     document.querySelectorAll('.swatch[data-color]').forEach((sw) => {
       sw.classList.toggle('active', sw.dataset.color.toLowerCase() === hex.toLowerCase());
     });
@@ -1952,22 +2379,23 @@
     sw.addEventListener('click', () => setInkColor(sw.dataset.color));
   });
 
-  sizeSlider.addEventListener('input', (e) => {
-    state.size = parseInt(e.target.value, 10);
-    sizeValue.textContent = state.size;
-  });
+  // LED Keybank Switches
+  function wireSwitch(id, initial, onToggle) {
+    const el = document.getElementById(id);
+    let val = initial;
+    el.classList.toggle('on', val);
+    el.addEventListener('click', () => {
+      val = !val;
+      el.classList.toggle('on', val);
+      onToggle(val);
+    });
+  }
 
-  spacingSlider.addEventListener('input', (e) => {
-    state.spacing = parseInt(e.target.value, 10);
-    spacingValue.textContent = state.spacing;
-  });
-
-  document.getElementById('rotateToggle').addEventListener('change', (e) => {
-    state.rotateToPath = e.target.checked;
-  });
-
-  document.getElementById('watermarkToggle').addEventListener('change', (e) => {
-    templateEl.classList.toggle('hidden', !e.target.checked);
+  wireSwitch('swRotate', true, v => { state.rotateToPath = v; });
+  wireSwitch('swWatermark', true, v => { templateEl.classList.toggle('hidden', !v); });
+  wireSwitch('swDisco', false, v => {
+    state.discoInk = v;
+    showToast(v ? 'DISCO CHROMATIC INK // ON' : 'DISCO CHROMATIC INK // OFF');
   });
 
   // Canvas Surface Switcher
@@ -1977,7 +2405,6 @@
     document.querySelectorAll('#surfacePicker .chip-btn').forEach((btn) => {
       btn.classList.toggle('active', btn.dataset.surface === name);
     });
-    // Helpful contrast auto-switch if user picks Darkroom while ink is black
     if (name === 'dark' && state.color.toLowerCase() === '#111111') {
       setInkColor('#f8fafc');
     } else if (name !== 'dark' && state.color.toLowerCase() === '#f8fafc') {
@@ -1991,86 +2418,69 @@
   });
   templateEl.style.color = SURFACES.white.watermark;
 
-  // SDF Shader FX Controls
-  const weightSlider = document.getElementById('weightSlider');
-  const bleedSlider = document.getElementById('bleedSlider');
-  const glowSlider = document.getElementById('glowSlider');
-  const outlineSlider = document.getElementById('outlineSlider');
+  // Glow & Outline Colors
   const glowColorPicker = document.getElementById('glowColorPicker');
   const outlineColorPicker = document.getElementById('outlineColorPicker');
+  const glowHexTag = document.getElementById('glowHexTag');
+  const outHexTag = document.getElementById('outHexTag');
 
-  const weightValue = document.getElementById('weightValue');
-  const bleedValue = document.getElementById('bleedValue');
-  const glowValue = document.getElementById('glowValue');
-  const outlineValue = document.getElementById('outlineValue');
-
-  function syncSdfFromSliders() {
-    state.sdf.weight = parseInt(weightSlider.value, 10) / 100;
-    state.sdf.bleed = parseInt(bleedSlider.value, 10) / 100;
-    state.sdf.glow = parseInt(glowSlider.value, 10) / 100;
-    state.sdf.outline = parseInt(outlineSlider.value, 10) / 100;
-
-    weightValue.textContent = (state.sdf.weight >= 0 ? '+' : '') + state.sdf.weight.toFixed(2);
-    bleedValue.textContent = bleedSlider.value;
-    glowValue.textContent = glowSlider.value;
-    outlineValue.textContent = outlineSlider.value;
+  function setGlowColor(hex) {
+    state.sdf.glowColor = hex;
+    glowColorPicker.value = hex;
+    glowHexTag.textContent = hex.toUpperCase();
+    document.querySelectorAll('.swatch[data-glow]').forEach(sw => {
+      sw.classList.toggle('active', sw.dataset.glow.toLowerCase() === hex.toLowerCase());
+    });
     requestRender();
   }
 
-  function clearActivePreset() {
-    document.querySelectorAll('#presetBar .chip-btn').forEach((b) => b.classList.remove('active'));
+  function setOutlineColor(hex) {
+    state.sdf.outlineColor = hex;
+    outlineColorPicker.value = hex;
+    outHexTag.textContent = hex.toUpperCase();
+    document.querySelectorAll('.swatch[data-outline]').forEach(sw => {
+      sw.classList.toggle('active', sw.dataset.outline.toLowerCase() === hex.toLowerCase());
+    });
+    requestRender();
   }
 
-  [weightSlider, bleedSlider, glowSlider, outlineSlider].forEach((sl) => {
-    sl.addEventListener('input', () => {
-      clearActivePreset();
-      syncSdfFromSliders();
-    });
+  glowColorPicker.addEventListener('input', (e) => setGlowColor(e.target.value));
+  document.querySelectorAll('.swatch[data-glow]').forEach(sw => {
+    sw.addEventListener('click', () => setGlowColor(sw.dataset.glow));
   });
 
-  glowColorPicker.addEventListener('input', (e) => {
-    state.sdf.glowColor = e.target.value;
-    requestRender();
-  });
-  document.querySelectorAll('.swatch[data-glow]').forEach((sw) => {
-    sw.addEventListener('click', () => {
-      state.sdf.glowColor = sw.dataset.glow;
-      glowColorPicker.value = sw.dataset.glow;
-      requestRender();
-    });
+  outlineColorPicker.addEventListener('input', (e) => setOutlineColor(e.target.value));
+  document.querySelectorAll('.swatch[data-outline]').forEach(sw => {
+    sw.addEventListener('click', () => setOutlineColor(sw.dataset.outline));
   });
 
-  outlineColorPicker.addEventListener('input', (e) => {
-    state.sdf.outlineColor = e.target.value;
-    requestRender();
-  });
-  document.querySelectorAll('.swatch[data-outline]').forEach((sw) => {
-    sw.addEventListener('click', () => {
-      state.sdf.outlineColor = sw.dataset.outline;
-      outlineColorPicker.value = sw.dataset.outline;
-      requestRender();
-    });
-  });
-
+  // Presets spin all 4 SDF knobs smoothly
   document.querySelectorAll('#presetBar .chip-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
       const p = PRESETS[btn.dataset.preset];
       if (!p) return;
       clearActivePreset();
       btn.classList.add('active');
-      weightSlider.value = p.weight;
-      bleedSlider.value = p.bleed;
-      glowSlider.value = p.glow;
-      outlineSlider.value = p.outline;
+
+      knobWeight.setVal(p.weight, true);
+      knobBleed.setVal(p.bleed, true);
+      knobGlow.setVal(p.glow, true);
+      knobOutline.setVal(p.outline, true);
+
+      state.sdf.weight = p.weight / 100;
+      state.sdf.bleed = p.bleed / 100;
+      state.sdf.glow = p.glow / 100;
+      state.sdf.outline = p.outline / 100;
+
       if (p.suggestDark && state.surface !== 'dark') {
         setSurface('dark');
       }
-      syncSdfFromSliders();
-      showToast(`Preset: ${btn.textContent}`);
+      requestRender();
+      showToast(`PRESET // ${btn.textContent}`);
     });
   });
 
-  // Notepad Logic (Preserves existing 'fingertextNotepad' storage key)
+  // Notepad Logic (Preserves 'fingertextNotepad' storage key)
   const notepad = document.getElementById('notepad');
   const boldBtn = document.getElementById('boldBtn');
   const italicBtn = document.getElementById('italicBtn');
@@ -2109,14 +2519,14 @@
   document.getElementById('sendToBrushBtn').addEventListener('click', () => {
     const raw = (notepad.value || '').replace(/\s+/g, ' ').trim();
     if (!raw) {
-      showToast('Notepad is empty');
+      showToast('NOTEPAD IS EMPTY');
       return;
     }
     textInput.value = raw;
     state.text = raw;
     state.textIndex = 0;
     templateEl.textContent = raw;
-    showToast('Loaded notepad text into brush');
+    showToast('NOTEPAD LOADED TO BRUSH');
   });
 
   document.getElementById('saveNotepadBtn').addEventListener('click', () => {
@@ -2139,7 +2549,7 @@
     reader.onload = (ev) => {
       notepad.value = ev.target.result;
       localStorage.setItem('fingertextNotepad', notepad.value);
-      showToast('Loaded text file');
+      showToast('LOADED TEXT FILE');
     };
     reader.readAsText(file);
   });
@@ -2160,7 +2570,7 @@
     if (e.target === guideModal) guideModal.classList.remove('open');
   });
 
-  // Keyboard Shortcuts (ignored while typing in inputs/notepad)
+  // Keyboard Shortcuts
   window.addEventListener('keydown', (e) => {
     const tag = document.activeElement?.tagName;
     if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
@@ -2181,7 +2591,8 @@
     }
   });
 
-  // Refresh SDF atlas once custom @font-face files finish loading
+  applyHighlightChannel('amber');
+
   if (document.fonts && document.fonts.ready) {
     document.fonts.ready.then(() => rebuildAtlas());
   }
