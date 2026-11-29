@@ -951,7 +951,7 @@
 
     <script>
         /* =========================================================
-           THEME CYCLER (ARCHIVAL TAN DEFAULT -> CLASSIC DARK -> CRIMSON)
+           CORE DOM & TOP-LEVEL STATE (DECLARED FIRST TO AVOID TDZ)
            ========================================================= */
         const THEME_KEY = 'fount_theme_v1';
         const THEMES = [
@@ -961,50 +961,9 @@
         ];
         let currentThemeIdx = 0;
         let userCustomizedSdfColors = false;
+        let sdfStageActive = false;
+        let activeVaultFamily = null;
 
-        function applyTheme(themeId, persist = true) {
-            const idx = THEMES.findIndex(t => t.id === themeId);
-            currentThemeIdx = idx >= 0 ? idx : 0;
-            const theme = THEMES[currentThemeIdx];
-
-            document.body.classList.remove('theme-classic', 'theme-crimson');
-            if (theme.id === 'classic') document.body.classList.add('theme-classic');
-            if (theme.id === 'crimson') document.body.classList.add('theme-crimson');
-
-            const btn = document.getElementById('themeToggleBtn');
-            if (btn) btn.textContent = theme.label;
-
-            if (!userCustomizedSdfColors) {
-                const inkEl = document.getElementById('sdfInkColor');
-                const bgEl = document.getElementById('sdfBgColor');
-                const glowEl = document.getElementById('sdfGlowColor');
-                if (inkEl) inkEl.value = theme.ink;
-                if (bgEl) bgEl.value = theme.bg;
-                if (glowEl) glowEl.value = theme.glow;
-                if (typeof renderSpecimenSdfFrame === 'function' && sdfStageActive) {
-                    renderSpecimenSdfFrame();
-                }
-            }
-
-            if (persist) {
-                try { localStorage.setItem(THEME_KEY, theme.id); } catch (_) {}
-            }
-        }
-
-        function cycleTheme() {
-            const next = THEMES[(currentThemeIdx + 1) % THEMES.length];
-            applyTheme(next.id, true);
-        }
-
-        (function initTheme() {
-            let saved = 'tan';
-            try { saved = localStorage.getItem(THEME_KEY) || 'tan'; } catch (_) {}
-            applyTheme(saved, false);
-        })();
-
-        /* =========================================================
-           CORE DOM & STATE
-           ========================================================= */
         const canvas = document.getElementById('mainCanvas');
         const ctx = canvas.getContext('2d');
         const sourceCanvas = document.createElement('canvas');
@@ -1055,8 +1014,6 @@
         let fontTimer = null;
         let autosaveTimer = null;
 
-        let sdfStageActive = false;
-
         const AUTOSAVE_KEY = 'fount_citadelle_autosave_v3';
         const CHARSET_PRESETS = {
             lower: "abcdefghijklmnopqrstuvwxyz",
@@ -1065,6 +1022,47 @@
             full:  "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!?#"
         };
         const DESCENDERS = new Set(['g', 'j', 'p', 'q', 'y', ',', ';', 'Q']);
+
+        /* =========================================================
+           THEME CYCLER (ARCHIVAL TAN DEFAULT -> CLASSIC DARK -> CRIMSON)
+           ========================================================= */
+        function applyTheme(themeId, persist = true) {
+            const idx = THEMES.findIndex(t => t.id === themeId);
+            currentThemeIdx = idx >= 0 ? idx : 0;
+            const theme = THEMES[currentThemeIdx];
+
+            document.body.classList.remove('theme-classic', 'theme-crimson');
+            if (theme.id === 'classic') document.body.classList.add('theme-classic');
+            if (theme.id === 'crimson') document.body.classList.add('theme-crimson');
+
+            const btn = document.getElementById('themeToggleBtn');
+            if (btn) btn.textContent = theme.label;
+
+            if (!userCustomizedSdfColors) {
+                const inkEl = document.getElementById('sdfInkColor');
+                const bgEl = document.getElementById('sdfBgColor');
+                const glowEl = document.getElementById('sdfGlowColor');
+                if (inkEl) inkEl.value = theme.ink;
+                if (bgEl) bgEl.value = theme.bg;
+                if (glowEl) glowEl.value = theme.glow;
+                if (sdfStageActive) renderSpecimenSdfFrame();
+            }
+
+            if (persist) {
+                try { localStorage.setItem(THEME_KEY, theme.id); } catch (_) {}
+            }
+        }
+
+        function cycleTheme() {
+            const next = THEMES[(currentThemeIdx + 1) % THEMES.length];
+            applyTheme(next.id, true);
+        }
+
+        function initTheme() {
+            let saved = 'tan';
+            try { saved = localStorage.getItem(THEME_KEY) || 'tan'; } catch (_) {}
+            applyTheme(saved, false);
+        }
 
         specimen.addEventListener('input', () => {
             updateMissing();
@@ -2603,10 +2601,8 @@
                     document.fonts.add(loadedFace);
                     currentLiveFamily = liveFamily;
 
-                    if (typeof activeVaultFamily !== 'undefined') {
-                        activeVaultFamily = null;
-                        if (typeof renderVault === 'function') renderVault();
-                    }
+                    activeVaultFamily = null;
+                    if (typeof renderVault === 'function') renderVault();
 
                     applySpecimenFont(liveFamily);
 
@@ -3003,10 +2999,11 @@
         async function rebuildSpecimenSdf() {
             if (!sdfStageActive || !initSpecimenWebGL()) return;
 
+            const primary = activeVaultFamily || currentLiveFamily;
             const fontCss = getActiveSpecimenFontCss();
             const sizePx = parseInt(document.getElementById('sdfSizeSlider').value, 10) || 54;
-            if (document.fonts && document.fonts.load) {
-                try { await document.fonts.load(`${sizePx}px ${fontCss}`); } catch (_) {}
+            if (document.fonts && document.fonts.load && primary) {
+                try { await document.fonts.load(`${sizePx}px "${primary}"`); } catch (_) {}
             }
 
             const rect = sdfSpecimenCanvas.getBoundingClientRect();
@@ -4038,8 +4035,6 @@
             }
         ];
 
-        let activeVaultFamily = null;
-
         function renderVault() {
             const list = document.getElementById('vaultList');
             if (!list) return;
@@ -4119,6 +4114,8 @@
             }
         }
 
+        // Safe final boot sequence (after all declarations & functions are ready)
+        initTheme();
         renderVault();
         applySpecimenFont();
         updateCropUI();
