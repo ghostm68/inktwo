@@ -1168,17 +1168,23 @@ window.contractQuantumVid = function(e) {
 /* ======================================================
    STANDALONE NOVA CUSTOM SELECT ENGINE (RED THEME)
 ====================================================== */
-function buildCustomDropdowns() {
+function buildCustomDropdowns(forceRebuild = false) {
     const containers = document.querySelectorAll(".custom-select-container");
 
     containers.forEach(container => {
         const select = container.querySelector("select");
         if (!select) return;
-        if (container.querySelector(".select-selected")) return;
+
+   if (forceRebuild) {
+            container.querySelectorAll(".select-selected, .select-items").forEach(el => el.remove());
+        } else if (container.querySelector(".select-selected")) {
+            return;
+        }
 
         select.style.display = "none";
 
         const selectedBox = document.createElement("DIV");
+
         selectedBox.className = "select-selected";
         const initialOpt = select.options[select.selectedIndex] || select.options[0];
         selectedBox.innerHTML = initialOpt ? initialOpt.innerHTML : "Select Model";
