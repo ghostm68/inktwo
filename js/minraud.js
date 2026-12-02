@@ -158,17 +158,90 @@ function initAppCore() {
             creativityVal.textContent = creativitySlider.value;
         });
     }
+   // Helper to clean the BYOK key consistently (ONLY ONCE — shared by 3b and 4)
+    function getCleanNovaKey() {
+        return apiKeyInput ? apiKeyInput.value
+            .trim()
+            .replace(/^NOVA_API_KEY\s*=\s*/i, "")
+            .replace(/^Bearer\s+/i, "")
+            .replace(/^["']|["']$/g, "")
+            .trim() : "";
+    }
+   
+    // 3b. Live Sync active chat models from Amazon Nova /v1/models
+
+    const syncModelsBtn = document.getElementById("syncModelsBtn");
+    if (syncModelsBtn && modelSelect) {
+        syncModelsBtn.addEventListener("click", async () => {
+            const key = getCleanNovaKey();
+            if (!key) {
+                if (keyStatus) {
+                    keyStatus.textContent = "Enter key first to sync";
+                    keyStatus.style.color = "#ff6666";
+                }
+                return;
+            }
+
+            const MODELS_URL = "https://api.nova.amazon.com/v1/models";
+            const proxyUrl = "https://lively-limitless.inkrealm.workers.dev/?url=" + encodeURIComponent(MODELS_URL);
+
+            syncModelsBtn.disabled = true;
+            syncModelsBtn.textContent = "SYNCING...";
+
+            try {
+                const res = await fetch(proxyUrl, {
+                    method: "GET",
+                    headers: { "Authorization": `Bearer ${key}` }
+                });
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
+                const payload = await res.json();
+                const rawList = Array.isArray(payload?.data) ? payload.data : [];
+                const chatModels = rawList.filter(m => {
+                    const id = (m.id || m.model_id || "").toLowerCase();
+                    return id && !/(embed|sonic|canvas|reel)/.test(id);
+                });
+                const list = chatModels.length > 0 ? chatModels : rawList;
+                if (list.length === 0) throw new Error("Empty model catalog");
+
+                const prevValue = modelSelect.value;
+                const ids = list.map(m => m.id || m.model_id).filter(Boolean);
+                const preferred = ids.includes(prevValue)
+                    ? prevValue
+                    : (ids.includes("nova-2-lite-v1") ? "nova-2-lite-v1" : ids[0]);
+
+                modelSelect.innerHTML = "";
+                ids.forEach(id => {
+                    const opt = document.createElement("option");
+                    opt.value = id;
+                    opt.textContent = `${id} (LIVE)`;
+                    if (id === preferred) opt.selected = true;
+                    modelSelect.appendChild(opt);
+                });
+
+                buildCustomDropdowns(true);
+
+                if (keyStatus) {
+                    keyStatus.textContent = `SYNCED ${ids.length} LIVE MODEL${ids.length === 1 ? "" : "S"}`;
+                    keyStatus.style.color = "#00ff66";
+                }
+            } catch (err) {
+                console.error("[NOVA SYNC]", err);
+                if (keyStatus) {
+                    keyStatus.textContent = `SYNC FAILED (${err.message})`;
+                    keyStatus.style.color = "#ff6666";
+                }
+            } finally {
+                syncModelsBtn.disabled = false;
+                syncModelsBtn.textContent = "SYNC";
+            }
+        });
+    }
 
     // 4. Generate call to Amazon Nova API
     if (generateButton && outputDiv) {
         generateButton.addEventListener("click", async () => {
-            const key = apiKeyInput ? apiKeyInput.value
-                .trim()
-                .replace(/^NOVA_API_KEY\s*=\s*/i, "")
-                .replace(/^Bearer\s+/i, "")
-                .replace(/^["']|["']$/g, "")
-                .trim() : "";
-
+            const key = getCleanNovaKey();
             const promptText = promptInput ? promptInput.value.trim() : "";
             const modelValue = modelSelect ? modelSelect.value : "nova-2-lite-v1";
             const temperature = creativitySlider ? parseFloat(creativitySlider.value) : 0.7;
@@ -182,6 +255,7 @@ function initAppCore() {
                 return;
             }
 
+            generateButton.disabled = true;
             outputDiv.innerHTML = "<span class='generating'>TRANSMITTING VIA CHANNELS... CONNECTING TO AMAZON NOVA GATEWAY...</span>";
 
             const NOVA_URL = "https://api.nova.amazon.com/v1/chat/completions";
@@ -201,7 +275,7 @@ function initAppCore() {
                             { role: "user", content: promptText }
                         ],
                         temperature: temperature,
-                        max_tokens: 1024
+                        max_completion_tokens: 2048
                     })
                 });
 
@@ -214,6 +288,8 @@ function initAppCore() {
                 outputDiv.textContent = data?.choices?.[0]?.message?.content || "No data received.";
             } catch (err) {
                 outputDiv.innerHTML = `<span class='error-detail'>TRANSMISSION INTERRUPTED: ${err.message}</span>`;
+            } finally {
+                generateButton.disabled = false;
             }
         });
     }
