@@ -2045,7 +2045,7 @@
       }
     });
 
-    /* ================================================================
+   /* ================================================================
        BOOLEAN DOSSIER SEARCH (Adapted from wordstar.nexus/38)
        ================================================================ */
     function extractHighlightTerms(query) {
@@ -2076,30 +2076,22 @@
         if (excludes[i] && lower.indexOf(excludes[i]) !== -1) return false;
       }
 
-      var phrases = [];
-      var pReg = /"([^"]+)"/g;
-      var pm;
-      while ((pm = pReg.exec(q)) !== null) {
-        phrases.push(pm[1].toLowerCase());
-      }
-      for (var j = 0; j < phrases.length; j++) {
-        if (lower.indexOf(phrases[j]) === -1) return false;
-      }
-
-      var remaining = q.replace(/"[^"]+"/g, '').replace(/(?:^|\s)-\S+/g, '').trim();
+      var remaining = q.replace(/(?:^|\s)-\S+/g, '').trim();
       if (!remaining) return true;
 
-      if (/\bOR\b/i.test(remaining)) {
-        var orParts = remaining.split(/\bOR\b/i).map(function (s) {
-          return s.trim().toLowerCase();
-        }).filter(Boolean);
-        return orParts.some(function (p) { return lower.indexOf(p) !== -1; });
+      function matchesAndGroup(groupStr) {
+        var tokens = [];
+        var tokenRegex = /"([^"]+)"|(\S+)/g;
+        var m;
+        while ((m = tokenRegex.exec(groupStr)) !== null) {
+          var tok = (m[1] || m[2]).trim();
+          if (tok && !/^AND$/i.test(tok)) tokens.push(tok.toLowerCase());
+        }
+        return tokens.every(function (t) { return lower.indexOf(t) !== -1; });
       }
 
-      var andParts = remaining.split(/\bAND\b|\s+/i).map(function (s) {
-        return s.trim().toLowerCase();
-      }).filter(Boolean);
-      return andParts.every(function (p) { return lower.indexOf(p) !== -1; });
+      var orGroups = remaining.split(/\s+\bOR\b\s+/i);
+      return orGroups.some(matchesAndGroup);
     }
 
     function clearHighlights(root) {
