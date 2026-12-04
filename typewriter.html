@@ -26,8 +26,6 @@
   --knob-bg: radial-gradient(circle at 40% 35%, #3a3f50, #13151c);
   --knob-border: #4a5166;
   --editor-overlay: linear-gradient(180deg, rgba(6,7,10,0.45) 0%, rgba(6,7,10,0.78) 100%);
-  --cursor-bg: #ff2a2a;
-  --cursor-text: #000000;
   --video-opacity: 0.42;
   --video-filter: grayscale(0.25) contrast(1.15) brightness(0.85);
   --focus-ring: 0 0 0 1px var(--red), 0 0 8px rgba(255,42,42,0.45);
@@ -48,8 +46,6 @@ body.inverted {
   --knob-bg: radial-gradient(circle at 35% 35%, #f7f3ec, #cfc6b5);
   --knob-border: #b8af9c;
   --editor-overlay: linear-gradient(to bottom, rgba(244,239,230,0.20), rgba(244,239,230,0.42));
-  --cursor-bg: #161616;
-  --cursor-text: #ffffff;
   --video-opacity: 0.65;
   --video-filter: contrast(1.1) brightness(1.02) grayscale(0.12);
 }
@@ -72,32 +68,18 @@ body.scanlines::after {
   opacity: 0.5;
 }
 
-/* Custom cursor — hide default pointer when custom cursor is active */
-body.custom-cursor, body.custom-cursor * { cursor: none; }
-body.custom-cursor #editor { cursor: text; }
-body.custom-cursor input, body.custom-cursor select { cursor: auto; }
-
-#cursor-wrap {
-  position: fixed; top: 0; left: 0; pointer-events: none; z-index: 9999;
-  display: none; align-items: center; justify-content: center;
-  transform: translate(-50%, -50%);
+/* Precision Oscilloscope Crosshair (Zero-Lag Native SVG Cursor) */
+body {
+  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cpath d='M12 2v6M12 16v6M2 12h6M16 12h6' stroke='%23d8e0e8' stroke-width='1.25' fill='none'/%3E%3Ccircle cx='12' cy='12' r='1.4' fill='%23ff2a2a'/%3E%3C/svg%3E") 12 12, crosshair;
 }
-body.custom-cursor #cursor-wrap { display: flex; }
-#cursor {
-  width: 52px; height: 52px; border-radius: 50%;
-  background: var(--cursor-bg);
-  box-shadow: 0 0 14px rgba(0,0,0,0.3);
-  transition: transform 0.16s cubic-bezier(0.16,1,0.3,1), opacity 0.15s, background-color 0.25s;
-  display: flex; align-items: center; justify-content: center;
+body.inverted {
+  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cpath d='M12 2v6M12 16v6M2 12h6M16 12h6' stroke='%23161616' stroke-width='1.25' fill='none'/%3E%3Ccircle cx='12' cy='12' r='1.4' fill='%23c40500'/%3E%3C/svg%3E") 12 12, crosshair;
 }
-#cursor.hovering { transform: scale(1.35); }
-#cursor-text {
-  color: var(--cursor-text); font-size: 8px; font-weight: 700;
-  letter-spacing: 0.14em; text-transform: uppercase;
-  opacity: 0; transition: opacity 0.12s;
+button, select, a, .dock-pill, .hud-btn, .sheet-menu button, #editor img.inline-img {
+  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cpath d='M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5' stroke='%23ff2a2a' stroke-width='1.4' fill='none'/%3E%3Ccircle cx='12' cy='12' r='1.5' fill='%23ff2a2a'/%3E%3C/svg%3E") 12 12, pointer;
 }
-#cursor.hovering #cursor-text { opacity: 1; }
-body.typing #cursor-wrap { opacity: 0; pointer-events: none; }
+.knob-dial { cursor: ns-resize; }
+#editor { cursor: text; }
 
 .app { position: relative; z-index: 2; display: flex; flex-direction: column; height: 100%; }
 
@@ -372,11 +354,7 @@ body.zen .dock-chassis { opacity: 0; pointer-events: none; transform: translateY
 .sheet-menu .sheet-actions { display: flex; gap: 4px; padding: 8px; }
 .sheet-menu .sheet-actions button { flex: 1; border: 1px solid var(--grey-dark); text-align: center; }
 
-/* Pointer & Viewport responsiveness */
-@media (pointer: coarse), (max-width: 900px) {
-  body.custom-cursor, body.custom-cursor * { cursor: auto !important; }
-  #cursor-wrap { display: none !important; }
-}
+/* Viewport responsiveness */
 @media (max-width: 900px) {
   header { padding: 12px 14px; gap: 10px; }
   .header-row.rack-shelf { flex-direction: column; align-items: flex-start; gap: 12px; }
@@ -389,8 +367,7 @@ body.zen .dock-chassis { opacity: 0; pointer-events: none; transform: translateY
 }
 </style>
 </head>
-<body class="custom-cursor scanlines">
-<div id="cursor-wrap"><div id="cursor"><span id="cursor-text">VIEW</span></div></div>
+<body class="scanlines">
 
 <div class="app">
   <header>
@@ -625,9 +602,6 @@ const charsEl = document.getElementById('chars');
 const linesEl = document.getElementById('lines');
 const readyEl = document.getElementById('ready');
 const sheetNameEl = document.getElementById('sheet-name');
-const cursorWrap = document.getElementById('cursor-wrap');
-const cursor = document.getElementById('cursor');
-const cursorText = document.getElementById('cursor-text');
 const imgInput = document.getElementById('img-input');
 const imgUpload = document.getElementById('img-upload');
 const themeToggle = document.getElementById('theme-toggle');
@@ -652,45 +626,6 @@ let currentSheetId = 'sheet-1';
 let sheets = {};
 
 const LIVE_IDS = new Set(['DB7oO82OeD4','8TDmgVs6HZE','7Ux4GeY5MXQ']);
-
-// ---------- Optimized Cursor Loop ----------
-let mouseX = -100, mouseY = -100, curX = -100, curY = -100;
-let cursorRaf = null;
-
-function renderCursor() {
-  const dx = mouseX - curX;
-  const dy = mouseY - curY;
-  curX += dx * 0.22;
-  curY += dy * 0.22;
-  cursorWrap.style.transform = `translate3d(${curX}px, ${curY}px, 0)`;
-
-  if (Math.abs(dx) > 0.1 || Math.abs(dy) > 0.1) {
-    cursorRaf = requestAnimationFrame(renderCursor);
-  } else {
-    cursorRaf = null;
-  }
-}
-
-window.addEventListener('mousemove', (e) => {
-  mouseX = e.clientX; mouseY = e.clientY;
-  if (!cursorRaf) cursorRaf = requestAnimationFrame(renderCursor);
-
-  const overEditor = !!e.target.closest('#editor, .editor-wrap');
-  const interactive = e.target.closest('button, select, a, input, .knob-dial, .dock-pill');
-  if (overEditor) {
-    document.body.classList.add('typing');
-    cursor.classList.remove('hovering');
-  } else {
-    document.body.classList.remove('typing');
-    if (interactive) {
-      cursor.classList.add('hovering');
-      cursorText.textContent = 'ACT';
-    } else {
-      cursor.classList.remove('hovering');
-      cursorText.textContent = 'VIEW';
-    }
-  }
-});
 
 // ---------- Audio ----------
 function initAudio() {
@@ -993,7 +928,6 @@ function positionHud(img) {
   const rect = img.getBoundingClientRect();
   const eRect = editorWrap.getBoundingClientRect();
 
-  // If the image has scrolled off viewport, conceal HUD
   if (rect.bottom < eRect.top + 8 || rect.top > eRect.bottom - 8) {
     imageHud.style.display = 'none';
     return;
@@ -1224,7 +1158,6 @@ function deserializeToEditor(raw) {
   });
 }
 
-// Move caret cleanly to editor end after undo/redo
 function restoreCaretToEnd() {
   editor.focus();
   const range = document.createRange();
@@ -1421,7 +1354,6 @@ document.getElementById('btn-pdf').onclick = () => {
       try {
         const isPng = data.startsWith('data:image/png');
         if (shape === 'circle') {
-          // Native circular clipping in jsPDF
           const r = width / 2;
           doc.saveGraphicsState();
           doc.circle(x + r, y + r, r, null);
@@ -1556,9 +1488,6 @@ editor.addEventListener('keydown', (e) => {
   else if (e.key.length === 1) playClick();
 });
 
-editor.addEventListener('focus', () => document.body.classList.add('typing'));
-editor.addEventListener('blur', () => document.body.classList.remove('typing'));
-
 editor.addEventListener('dragover', (e) => e.preventDefault());
 editor.addEventListener('drop', (e) => {
   e.preventDefault();
@@ -1566,7 +1495,6 @@ editor.addEventListener('drop', (e) => {
   if (f && (f.type.startsWith('text') || f.name.endsWith('.txt') || f.name.endsWith('.md'))) {
     const r = new FileReader();
     r.onload = () => {
-      // Non-destructive insertion at caret or append
       const text = r.result;
       const sel = window.getSelection();
       if (sel.rangeCount && editor.contains(sel.anchorNode)) {
@@ -1595,7 +1523,6 @@ document.getElementById('btn-help').onclick = openHelp;
 document.getElementById('close-help').onclick = closeHelp;
 helpOverlay.addEventListener('click', (e) => { if (e.target === helpOverlay) closeHelp(); });
 
-// Global keyboard shortcuts (fully handling Undo/Redo inside contenteditable)
 document.addEventListener('keydown', (e) => {
   const isInput = ['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName);
   if (e.key === '?' && !e.ctrlKey && !e.metaKey && document.activeElement !== editor && !isInput) {
