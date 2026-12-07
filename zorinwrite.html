@@ -1,0 +1,1257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>ZorinWrite — ZORIN INDUSTRIES P3100 Word Processor</title>
+<link id="favicon" rel="icon" type="image/svg+xml" href="" />
+<style>
+  :root {
+    --outer-bg: #08090c;
+    --bezel: #171920;
+    --crt-bg: #050806;
+    --fg: #d8ffe2;
+    --muted: #5f9e73;
+    --accent: #39ff7a;
+    --accent-2: #00e5ff;
+    --alert: #ff2b2b;
+    --key-bg: #262932;
+    --key-border: #4a5060;
+    --glow: 0 0 8px rgba(57, 255, 122, 0.35);
+  }
+
+  body.theme-spectrum {
+    --outer-bg: #0000d7;
+    --bezel: #0000ff;
+    --crt-bg: #000000;
+    --fg: #ffffff;
+    --muted: #00ffff;
+    --accent: #ffff00;
+    --accent-2: #ff00ff;
+    --alert: #ff0000;
+    --key-bg: #d70000;
+    --key-border: #ffff00;
+    --glow: none;
+  }
+
+  body.theme-p3100 {
+    --outer-bg: #1c1b18;
+    --bezel: #2e2c26;
+    --crt-bg: #041207;
+    --fg: #6bff8a;
+    --muted: #2d8a45;
+    --accent: #9dffaf;
+    --accent-2: #6bff8a;
+    --alert: #ffd166;
+    --key-bg: #3b3830;
+    --key-border: #6b6557;
+    --glow: 0 0 10px rgba(107, 255, 138, 0.45);
+  }
+
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    height: 100%;
+    background: var(--outer-bg);
+    color: var(--fg);
+    font-family: "Courier New", Courier, monospace;
+    overflow: hidden;
+  }
+
+  .shell {
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    padding: 14px;
+    background: var(--outer-bg);
+  }
+
+  .crt {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    background: var(--crt-bg);
+    border: 6px solid var(--bezel);
+    border-radius: 8px;
+    box-shadow: inset 0 0 40px rgba(0,0,0,0.85), 0 12px 32px rgba(0,0,0,0.7);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .crt.scanlines::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: repeating-linear-gradient(
+      to bottom,
+      rgba(255,255,255,0) 0px,
+      rgba(255,255,255,0) 2px,
+      rgba(0,0,0,0.22) 3px,
+      rgba(0,0,0,0.22) 4px
+    );
+    z-index: 50;
+  }
+
+  /* ---------------- BOOT SCREEN ---------------- */
+  #bootScreen {
+    position: absolute;
+    inset: 0;
+    background: #060606;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    z-index: 40;
+    cursor: pointer;
+  }
+  #bootScreen.hidden { display: none; }
+
+  .welcome-txt {
+    font-size: clamp(22px, 4vw, 38px);
+    font-weight: bold;
+    letter-spacing: 3px;
+    color: #dff4ff;
+    text-shadow: 0 0 12px rgba(170, 230, 255, 0.8);
+    margin-bottom: 14px;
+  }
+
+  .zorin-red-frame {
+    border: 7px solid #ff2626;
+    box-shadow: 0 0 18px rgba(255, 38, 38, 0.55), inset 0 0 14px rgba(255, 38, 38, 0.25);
+    padding: 18px 28px 16px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    max-width: 92vw;
+    background: #030604;
+  }
+
+  #zorinLogoCanvas {
+    width: min(460px, 78vw);
+    height: auto;
+    image-rendering: pixelated;
+    filter: drop-shadow(0 0 8px rgba(60, 255, 110, 0.5));
+  }
+
+  .industries-sub {
+    color: #6cff98;
+    font-size: clamp(13px, 2.2vw, 22px);
+    font-weight: bold;
+    letter-spacing: clamp(6px, 1.5vw, 15px);
+    margin-top: 6px;
+    margin-bottom: 16px;
+    text-shadow: 0 0 8px rgba(60, 255, 110, 0.6);
+    text-align: center;
+  }
+
+  .entry-box {
+    width: 100%;
+    border: 3px solid #62ffc6;
+    box-shadow: 0 0 12px rgba(98, 255, 198, 0.5);
+    padding: 8px 14px;
+    color: #d8fff0;
+    font-size: clamp(12px, 2vw, 19px);
+    font-weight: bold;
+    letter-spacing: 2px;
+    text-shadow: 0 0 8px rgba(180, 255, 230, 0.7);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .blink { animation: blink 1s steps(2, start) infinite; }
+  @keyframes blink { to { visibility: hidden; } }
+
+  .boot-hint {
+    margin-top: 22px;
+    color: #888;
+    font-size: 13px;
+    letter-spacing: 1px;
+  }
+
+  /* ---------------- TOP BAR ---------------- */
+  .top-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+    justify-content: space-between;
+    padding: 7px 14px;
+    border-bottom: 2px solid var(--alert);
+    background: rgba(0, 0, 0, 0.35);
+    text-shadow: var(--glow);
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: bold;
+    font-size: 14px;
+    color: var(--accent);
+  }
+  .brand-emblem { width: 28px; height: 28px; flex-shrink: 0; }
+
+  .doc-title-wrap {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    color: var(--accent-2);
+  }
+  #docTitle {
+    background: transparent;
+    border: 1px dashed var(--muted);
+    color: var(--fg);
+    font-family: inherit;
+    font-weight: bold;
+    font-size: 13px;
+    padding: 3px 8px;
+    width: 200px;
+    outline: none;
+  }
+  #docTitle:focus { border-color: var(--accent); }
+
+  .sys-info {
+    font-size: 12px;
+    color: var(--muted);
+    display: flex;
+    gap: 12px;
+    align-items: center;
+  }
+
+  /* ---------------- RULER & OPTIONS ---------------- */
+  .ruler-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 4px 14px;
+    border-bottom: 1px solid var(--muted);
+    font-size: 12px;
+    color: var(--muted);
+    gap: 10px;
+    overflow: hidden;
+  }
+  .ruler-ticks { white-space: nowrap; overflow: hidden; opacity: 0.85; }
+  .mini-toggles { display: flex; gap: 6px; flex-shrink: 0; }
+  .mini-btn {
+    background: transparent;
+    border: 1px solid var(--muted);
+    color: var(--fg);
+    font-family: inherit;
+    font-size: 11px;
+    padding: 2px 6px;
+    cursor: pointer;
+    text-decoration: none;
+  }
+  .mini-btn:hover, .mini-btn.on { border-color: var(--accent); color: var(--accent); }
+
+  /* ---------------- CRT TOAST BANNER ---------------- */
+  .toast-bar {
+    display: none;
+    padding: 6px 14px;
+    background: rgba(255, 43, 43, 0.16);
+    border-bottom: 1px solid var(--alert);
+    color: var(--accent);
+    font-size: 12px;
+    font-weight: bold;
+    text-align: center;
+    letter-spacing: 1px;
+  }
+  .toast-bar.show { display: block; }
+
+  /* ---------------- FIND BAR ---------------- */
+  .find-bar {
+    display: none;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 6px 14px;
+    border-bottom: 1px solid var(--accent-2);
+    background: rgba(0, 0, 0, 0.5);
+    font-size: 12px;
+  }
+  .find-bar.open { display: flex; }
+  .find-bar input {
+    background: var(--crt-bg);
+    border: 1px solid var(--accent-2);
+    color: var(--fg);
+    font-family: inherit;
+    font-size: 12px;
+    padding: 3px 6px;
+    outline: none;
+  }
+  .find-bar button {
+    background: var(--key-bg);
+    border: 1px solid var(--key-border);
+    color: var(--fg);
+    font-family: inherit;
+    font-size: 11px;
+    padding: 3px 8px;
+    cursor: pointer;
+  }
+
+  /* ---------------- EDITOR ---------------- */
+  .editor-wrap {
+    flex: 1;
+    display: flex;
+    justify-content: center;
+    overflow: hidden;
+    padding: 12px 18px;
+  }
+  #editor {
+    width: 100%;
+    max-width: 960px;
+    height: 100%;
+    background: transparent;
+    border: none;
+    outline: none;
+    resize: none;
+    color: var(--fg);
+    font-family: "Courier New", Courier, monospace;
+    font-size: 16px;
+    line-height: 1.55;
+    text-shadow: var(--glow);
+    caret-color: var(--accent);
+    overflow-y: auto;
+  }
+  #editor.col80 { max-width: 78ch; }
+  #editor::-webkit-scrollbar { width: 10px; }
+  #editor::-webkit-scrollbar-track { background: rgba(0,0,0,0.3); }
+  #editor::-webkit-scrollbar-thumb { background: var(--muted); }
+
+  .print-letterhead { display: none; }
+
+  /* ---------------- STATUS & FUNCTION KEYS ---------------- */
+  .status-strip {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    padding: 5px 14px;
+    border-top: 1px solid var(--muted);
+    font-size: 12px;
+    color: var(--accent-2);
+    background: rgba(0, 0, 0, 0.35);
+  }
+
+  .fn-deck {
+    display: grid;
+    grid-template-columns: repeat(8, 1fr);
+    gap: 6px;
+    padding: 8px 10px;
+    background: var(--bezel);
+    border-top: 2px solid var(--key-border);
+  }
+  @media (max-width: 780px) { .fn-deck { grid-template-columns: repeat(4, 1fr); } }
+
+  .fn-key {
+    background: var(--key-bg);
+    border: 2px solid var(--key-border);
+    border-bottom-width: 4px;
+    color: #fff;
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: bold;
+    padding: 6px 4px;
+    cursor: pointer;
+    text-align: center;
+  }
+  .fn-key:active { transform: translateY(2px); border-bottom-width: 2px; }
+  .fn-key span { display: block; font-size: 10px; opacity: 0.85; color: var(--accent); }
+  .fn-key.k-red { border-top: 3px solid #ff3b3b; }
+  .fn-key.k-yel { border-top: 3px solid #ffe600; }
+  .fn-key.k-cyn { border-top: 3px solid #00e5ff; }
+  .fn-key.k-grn { border-top: 3px solid #39ff7a; }
+
+  /* ---------------- MODALS ---------------- */
+  .modal-backdrop {
+    display: none;
+    position: absolute;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.78);
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    z-index: 45;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal-box {
+    background: var(--crt-bg);
+    border: 3px solid var(--accent-2);
+    box-shadow: 0 0 24px rgba(0,0,0,0.9);
+    max-width: 580px;
+    width: 100%;
+    padding: 16px;
+    color: var(--fg);
+    max-height: 90vh;
+    overflow-y: auto;
+  }
+  .modal-box h3 {
+    margin: 0 0 10px;
+    color: var(--accent);
+    border-bottom: 1px solid var(--muted);
+    padding-bottom: 6px;
+    font-size: 16px;
+  }
+  .modal-list { display: flex; flex-direction: column; gap: 8px; margin: 12px 0; }
+  .modal-item {
+    background: rgba(255,255,255,0.04);
+    border: 1px solid var(--muted);
+    color: var(--fg);
+    font-family: inherit;
+    font-size: 13px;
+    padding: 8px 10px;
+    text-align: left;
+    cursor: pointer;
+    text-decoration: none;
+    display: block;
+  }
+  .modal-item:hover { border-color: var(--accent); color: var(--accent); }
+  .modal-item.locked { border-color: var(--alert); color: #ffb3b3; }
+
+  .unlock-box {
+    border: 1px dashed var(--accent-2);
+    padding: 10px;
+    background: rgba(0, 229, 255, 0.05);
+    font-size: 12px;
+  }
+  .unlock-row {
+    display: flex;
+    gap: 8px;
+    margin-top: 8px;
+    flex-wrap: wrap;
+  }
+  .unlock-row input {
+    background: var(--crt-bg);
+    border: 1px solid var(--accent-2);
+    color: var(--accent);
+    font-family: inherit;
+    font-weight: bold;
+    font-size: 13px;
+    padding: 5px 8px;
+    width: 160px;
+    letter-spacing: 2px;
+    outline: none;
+  }
+  .unlock-row button {
+    background: var(--key-bg);
+    border: 1px solid var(--accent);
+    color: var(--accent);
+    font-family: inherit;
+    font-weight: bold;
+    font-size: 12px;
+    padding: 5px 12px;
+    cursor: pointer;
+  }
+  .unlock-msg {
+    margin-top: 6px;
+    font-size: 11px;
+    min-height: 14px;
+    color: var(--accent);
+  }
+
+  .modal-close {
+    margin-top: 8px;
+    background: var(--alert);
+    color: #fff;
+    border: none;
+    font-family: inherit;
+    font-weight: bold;
+    padding: 6px 12px;
+    cursor: pointer;
+  }
+
+  /* ---------------- PRINT LETTERHEAD ---------------- */
+  @media print {
+    html, body, .shell, .crt {
+      height: auto;
+      overflow: visible;
+      background: #fff !important;
+      color: #000 !important;
+      border: none !important;
+      box-shadow: none !important;
+      padding: 0 !important;
+    }
+    .crt::after, .top-bar, .ruler-bar, .toast-bar, .find-bar, .status-strip, .fn-deck, #bootScreen, .modal-backdrop {
+      display: none !important;
+    }
+    .print-letterhead {
+      display: flex !important;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 2px solid #0b4619;
+      padding-bottom: 10px;
+      margin-bottom: 16px;
+      color: #0b4619;
+    }
+    .editor-wrap { padding: 0; overflow: visible; }
+    #editor {
+      color: #000 !important;
+      text-shadow: none !important;
+      height: auto !important;
+      overflow: visible !important;
+      max-width: 100% !important;
+      font-size: 11.5pt;
+    }
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+  <div class="crt scanlines" id="crt">
+
+    <!-- BOOT SPLASH SCREEN -->
+    <div id="bootScreen" onclick="enterSystem()">
+      <div class="welcome-txt">Welcome to</div>
+      <div class="zorin-red-frame">
+        <canvas id="zorinLogoCanvas" width="432" height="84"></canvas>
+        <div class="industries-sub">INDUSTRIES</div>
+        <div class="entry-box">
+          <span>ENTRY SYSTEM... KEYBOARD 1</span>
+          <span class="blink">█</span>
+        </div>
+      </div>
+      <div class="boot-hint">PRESS ANY KEY OR CLICK TO INITIALIZE ZORINWRITE P3100</div>
+    </div>
+
+    <!-- TOP BAR -->
+    <div class="top-bar">
+      <div class="brand">
+        <div class="brand-emblem" id="headerLogoSlot"></div>
+        <span>ZORINWRITE P3100</span>
+      </div>
+      <div class="doc-title-wrap">
+        <span>FILE:</span>
+        <input id="docTitle" type="text" value="MAIN_STRIKE.TXT" spellcheck="false" />
+      </div>
+      <div class="sys-info">
+        <span>KEYBOARD 1</span>
+        <span id="saveState">AUTO-SAVED</span>
+        <span id="clock">00:00:00</span>
+      </div>
+    </div>
+
+    <!-- RULER & QUICK TOGGLES -->
+    <div class="ruler-bar">
+      <div class="ruler-ticks">
+        ····+····1····+····2····+····3····+····4····+····5····+····6····+····7····+····8
+      </div>
+      <div class="mini-toggles">
+        <button class="mini-btn on" id="btnWrap80" onclick="toggle80Col()">80-COL</button>
+        <button class="mini-btn on" id="btnScan" onclick="toggleScanlines()">CRT</button>
+        <button class="mini-btn" onclick="downloadSvgLogo()">GET SVG</button>
+        <a class="mini-btn" href="https://inkrealm.info/avtak85" target="_blank" rel="noopener">AVTAK '85</a>
+        <button class="mini-btn" onclick="showBoot()">SPLASH</button>
+      </div>
+    </div>
+
+    <!-- CRT TOAST BANNER -->
+    <div class="toast-bar" id="toastBar"></div>
+
+    <!-- INLINE FIND/REPLACE -->
+    <div class="find-bar" id="findBar">
+      <span>FIND:</span>
+      <input type="text" id="findInput" placeholder="Search text..." />
+      <span>REPLACE:</span>
+      <input type="text" id="replaceInput" placeholder="Replacement..." />
+      <button onclick="findNext()">NEXT</button>
+      <button onclick="replaceOne()">REPLACE</button>
+      <button onclick="replaceAll()">ALL</button>
+      <button onclick="toggleFind(false)">ESC</button>
+    </div>
+
+    <!-- BRANDED PRINT LETTERHEAD -->
+    <div class="print-letterhead">
+      <div style="display:flex;align-items:center;gap:12px;">
+        <div style="width:46px;height:46px;" id="printLogoSlot"></div>
+        <div>
+          <div style="font-size:16pt;font-weight:bold;letter-spacing:2px;">ZORIN INDUSTRIES</div>
+          <div style="font-size:9pt;">CHATEAU DE CHANTILLY • PHILIPS P3100 TERMINAL</div>
+        </div>
+      </div>
+      <div style="text-align:right;font-size:9pt;" id="printMeta"></div>
+    </div>
+
+    <!-- MAIN EDITOR -->
+    <div class="editor-wrap">
+      <textarea id="editor" class="col80" spellcheck="false" placeholder="ZORIN-DOS READY. BEGIN TYPING, DROP A .TXT FILE, OR PRESS F3 FOR ARCHIVES..."></textarea>
+    </div>
+
+    <!-- STATUS STRIP -->
+    <div class="status-strip">
+      <div id="cursorPos">LN 01  COL 01</div>
+      <div id="docStats">WORDS: 000  CHARS: 0000  640K FREE</div>
+      <div id="themeLabel">MODE: ZORIN CRT</div>
+    </div>
+
+    <!-- PHILIPS-STYLE FUNCTION KEYS -->
+    <div class="fn-deck">
+      <button class="fn-key k-cyn" onclick="openHelp()"><span>F1</span>HELP</button>
+      <button class="fn-key k-red" onclick="newDoc()"><span>F2</span>NEW</button>
+      <button class="fn-key k-yel" onclick="openFiles()"><span>F3</span>LOAD / FILES</button>
+      <button class="fn-key k-grn" onclick="openExport()"><span>F4</span>EXPORT</button>
+      <button class="fn-key k-cyn" onclick="toggleFind()"><span>F5</span>FIND</button>
+      <button class="fn-key k-yel" onclick="cycleTheme()"><span>F6</span>DISPLAY MODE</button>
+      <button class="fn-key k-grn" onclick="toggleSound()"><span>F7</span><em id="soundLabel" style="font-style:normal">KEY BEEP: ON</em></button>
+      <button class="fn-key k-red" onclick="printBranded()"><span>F8</span>PRINT</button>
+    </div>
+
+    <!-- HELP MODAL -->
+    <div class="modal-backdrop" id="helpModal" onclick="if(event.target===this) closeModals()">
+      <div class="modal-box">
+        <h3>ZORINWRITE — P3100 REFERENCE</h3>
+        <p style="font-size:13px; line-height:1.5; margin:6px 0;">
+          <em>"I find a computer indispensable."</em> — Max Zorin
+        </p>
+        <ul style="font-size:12px; line-height:1.7; padding-left:18px;">
+          <li><strong>F1</strong>: Reference Guide</li>
+          <li><strong>F2</strong>: Clear &amp; start a new document</li>
+          <li><strong>F3</strong>: Archive files, local <code>.txt</code> import, &amp; <strong>AVTAK '85</strong> classified unlock</li>
+          <li><strong>F4 / Ctrl+S</strong>: Export branded Zorin <code>.HTML</code> letterhead, branded <code>.TXT</code>, or raw <code>.TXT</code></li>
+          <li><strong>F5 / Ctrl+F</strong>: Find &amp; Replace</li>
+          <li><strong>F6</strong>: Switch display mode (<em>Zorin CRT</em> / <em>Spectrum 007</em> / <em>Philips P3100</em>)</li>
+          <li><strong>F7</strong>: Toggle retro mechanical keystroke beep</li>
+          <li><strong>F8</strong>: Print with Zorin Industries SVG letterhead</li>
+          <li><strong>Drag &amp; Drop</strong>: Drop <code>INTERCEPT_007.TXT</code> from <em>AVTAK '85</em> (or any <code>.txt</code>) directly onto the screen</li>
+        </ul>
+        <button class="modal-close" onclick="closeModals()">RETURN TO EDITOR</button>
+      </div>
+    </div>
+
+    <!-- FILES MODAL (INTERTWINED WITH AVTAK85) -->
+    <div class="modal-backdrop" id="filesModal" onclick="if(event.target===this) closeModals()">
+      <div class="modal-box">
+        <h3>ZORIN ARCHIVE — LOAD DOCUMENT</h3>
+        <div class="modal-list">
+          <button class="modal-item" onclick="loadPreset('strike')">📄 MAIN_STRIKE.TXT — Silicon Valley Seismic Memo</button>
+          <button class="modal-item" onclick="loadPreset('dossier')">📄 DOSSIER_SMYTHE.TXT — Chateau Guest Background</button>
+          <button class="modal-item" onclick="loadPreset('inkrealm')">📄 INKREALM_DRAFT.TXT — Blank Creative Sheet</button>
+
+          <button class="modal-item locked" id="interceptSlotBtn" onclick="handleInterceptSlot()">
+            🔒 INTERCEPT_007.TXT — [LOCKED: REQUIRES AVTAK '85 CODE]
+          </button>
+
+          <div class="unlock-box" id="unlockBox">
+            <div>Enter a 5-digit clearance code earned in <strong>AVTAK '85</strong> (or drag-and-drop your downloaded <code>INTERCEPT_007.TXT</code> onto this screen):</div>
+            <div class="unlock-row">
+              <input type="text" id="passcodeInput" maxlength="5" placeholder="5-DIGIT CODE" />
+              <button onclick="tryPasscode()">UNLOCK</button>
+              <a class="mini-btn" href="https://inkrealm.info/avtak85" target="_blank" rel="noopener" style="padding:5px 10px;display:inline-flex;align-items:center;">↗ PLAY AVTAK '85</a>
+            </div>
+            <div class="unlock-msg" id="unlockMsg"></div>
+          </div>
+
+          <button class="modal-item" onclick="document.getElementById('fileInput').click()">💾 IMPORT LOCAL .TXT / .MD FILE FROM DISK...</button>
+        </div>
+        <input type="file" id="fileInput" accept=".txt,.md,.text" style="display:none" />
+        <button class="modal-close" onclick="closeModals()">CANCEL</button>
+      </div>
+    </div>
+
+    <!-- EXPORT MODAL -->
+    <div class="modal-backdrop" id="exportModal" onclick="if(event.target===this) closeModals()">
+      <div class="modal-box">
+        <h3>ZORIN INDUSTRIES — EXPORT DOCUMENT</h3>
+        <div class="modal-list">
+          <button class="modal-item" onclick="exportBrandedHtml()">🏛️ EXPORT BRANDED .HTML (Zorin SVG Letterhead Document)</button>
+          <button class="modal-item" onclick="saveTxt(true)">📄 EXPORT BRANDED .TXT (Includes Zorin P3100 ASCII Header)</button>
+          <button class="modal-item" onclick="saveTxt(false)">📝 EXPORT PLAIN .TXT (Unbranded Raw Text)</button>
+          <button class="modal-item" onclick="downloadSvgLogo()">🟢 DOWNLOAD ZORIN 'ZI' LOGO (.SVG ICON)</button>
+        </div>
+        <button class="modal-close" onclick="closeModals()">CANCEL</button>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+const ZORIN_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400">
+  <circle cx="200" cy="200" r="192" fill="#0b4619"/>
+  <circle cx="200" cy="200" r="154" fill="none" stroke="#ffffff" stroke-width="18"/>
+  <polygon points="100,140 132,86 332,86 300,140 216,260 300,260 268,314 68,314 100,260 184,140" fill="#ffffff" stroke="#0d1a0f" stroke-width="6" stroke-linejoin="miter"/>
+  <g fill="#0b4619">
+    <polygon points="134,93 319,93 315,99 130,99"/>
+    <polygon points="128,103 313,103 309,109 124,109"/>
+    <polygon points="122,113 307,113 303,119 118,119"/>
+    <polygon points="116,123 301,123 297,129 112,129"/>
+    <polygon points="103,271 288,271 284,277 99,277"/>
+    <polygon points="97,281 282,281 278,287 93,287"/>
+    <polygon points="91,291 276,291 272,297 87,297"/>
+    <polygon points="85,301 270,301 266,307 81,307"/>
+  </g>
+  <polygon points="196,134 292,134 204,266 108,266" fill="#0b4619"/>
+  <polygon points="225,144 261,144 246,166 210,166" fill="#ffffff"/>
+  <polygon points="202,178 238,178 182,256 146,256" fill="#ffffff"/>
+</svg>`;
+
+document.getElementById("favicon").href = "data:image/svg+xml," + encodeURIComponent(ZORIN_SVG);
+document.getElementById("headerLogoSlot").innerHTML = ZORIN_SVG;
+document.getElementById("printLogoSlot").innerHTML = ZORIN_SVG;
+
+const editor = document.getElementById("editor");
+const docTitle = document.getElementById("docTitle");
+const bootScreen = document.getElementById("bootScreen");
+const crt = document.getElementById("crt");
+
+// ---------------- DRAW ZORiN DOT-MATRIX LOGO ----------------
+(function drawZorinMatrix() {
+  const c = document.getElementById("zorinLogoCanvas");
+  const ctx = c.getContext("2d");
+  ctx.clearRect(0, 0, c.width, c.height);
+
+  const glyphs = [
+    ["1111111","0000011","0000110","0011100","0110000","1100000","1111111"], // Z
+    ["0111110","1111111","1100011","1100011","1100011","1111111","0111110"], // O
+    ["1111110","1111111","1100011","1111110","1101100","1100110","1100011"], // R
+    ["0110","0110","0000","0110","0110","0110","0110"],                      // i
+    ["1100011","1110011","1111011","1101111","1100111","1100011","1100011"]  // N
+  ];
+
+  const cell = 11;
+  let cursorX = 12;
+  const startY = 4;
+
+  glyphs.forEach((g) => {
+    const cols = g[0].length;
+    for (let r = 0; r < 7; r++) {
+      for (let col = 0; col < cols; col++) {
+        if (g[r][col] === "1") {
+          const x = cursorX + col * cell;
+          const y = startY + r * cell;
+          for (let sy = 0; sy < 2; sy++) {
+            for (let sx = 0; sx < 2; sx++) {
+              const bright = (r < 2 || r === 3) ? "#8affaa" : "#35d963";
+              ctx.fillStyle = (sx + sy) % 2 === 0 ? bright : "#23b54b";
+              ctx.fillRect(x + sx * 4.5, y + sy * 4.5, 3.6, 3.6);
+            }
+          }
+        }
+      }
+    }
+    cursorX += cols * cell + 14;
+  });
+})();
+
+// ---------------- RETRO KEYSTROKE AUDIO ----------------
+let audioCtx = null;
+let soundOn = true;
+function beep(freq = 520, dur = 0.02, vol = 0.025, type = "square") {
+  if (!soundOn) return;
+  try {
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+    if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+    if (!audioCtx) return;
+    const o = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    o.type = type;
+    o.frequency.setValueAtTime(freq, audioCtx.currentTime);
+    g.gain.setValueAtTime(vol, audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+    o.connect(g);
+    g.connect(audioCtx.destination);
+    o.start();
+    o.stop(audioCtx.currentTime + dur);
+  } catch {}
+}
+
+function toggleSound() {
+  soundOn = !soundOn;
+  document.getElementById("soundLabel").textContent = soundOn ? "KEY BEEP: ON" : "KEY BEEP: OFF";
+  if (soundOn) beep(740, 0.05, 0.04);
+}
+
+let toastTimer = null;
+function showToast(msg, ms = 4200) {
+  const bar = document.getElementById("toastBar");
+  bar.textContent = msg;
+  bar.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => bar.classList.remove("show"), ms);
+}
+
+// ---------------- BOOT SCREEN ----------------
+let booted = false;
+function enterSystem() {
+  if (booted) return;
+  booted = true;
+  bootScreen.classList.add("hidden");
+  beep(880, 0.06, 0.05);
+  setTimeout(() => beep(1180, 0.09, 0.04), 70);
+  editor.focus();
+}
+function showBoot() {
+  booted = false;
+  bootScreen.classList.remove("hidden");
+}
+
+window.addEventListener("keydown", (e) => {
+  if (!booted) {
+    e.preventDefault();
+    enterSystem();
+    return;
+  }
+
+  const map = {
+    "F1": openHelp,
+    "F2": newDoc,
+    "F3": openFiles,
+    "F4": openExport,
+    "F5": () => toggleFind(),
+    "F6": cycleTheme,
+    "F7": toggleSound,
+    "F8": printBranded
+  };
+  if (map[e.key]) {
+    e.preventDefault();
+    map[e.key]();
+    return;
+  }
+
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
+    e.preventDefault();
+    openExport();
+  } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "f") {
+    e.preventDefault();
+    toggleFind(true);
+  } else if (e.key === "Escape") {
+    closeModals();
+    toggleFind(false);
+    editor.focus();
+  }
+});
+
+// ---------------- ARCHIVES & AVTAK '85 INTERTWINING ----------------
+const VALID_AVTAK_CODES = ["38219", "77402", "00785"];
+let interceptUnlocked = false;
+
+const PRESETS = {
+  strike: {
+    title: "MAIN_STRIKE.TXT",
+    body: `ZORIN INDUSTRIES — INTERNAL MEMORANDUM
+CLASSIFICATION: EYES ONLY (MAX ZORIN)
+PROJECT: MAIN STRIKE — SILICON VALLEY
+====================================================================
+
+1. Objective: Trigger controlled seismic shift along Hayward and San
+   Andreas fault lines by detonating twin charges in flooded silver
+   mine beneath Silicon Valley.
+
+2. Result: Complete monopolization of global microchip fabrication
+   market. Projected share value increase: +1,400%.
+
+3. Security Note: Investigate suspicious British horse breeder calling
+   himself "James St. John Smythe." Run facial comparison via Philips
+   P3100 terminal immediately.
+
+"I find a computer indispensable."`
+  },
+  dossier: {
+    title: "DOSSIER_SMYTHE.TXT",
+    body: `ZORIN SECURITY ARCHIVE // CHATEAU DE CHANTILLY
+SUBJECT: JAMES ST. JOHN SMYTHE
+STATUS: SUSPECTED BRITISH INTELLIGENCE (007)
+====================================================================
+
+Cross-reference from Paris entry terminal:
+- Arrived with chauffeur "Tibbett" (former MI6 operative).
+- Spotted investigating automated horse-steroid injection bay.
+- May Day instructed to maintain surveillance on target.
+
+ENTRY SYSTEM... KEYBOARD 1 VERIFIED.`
+  },
+  inkrealm: {
+    title: "INKREALM_DRAFT.TXT",
+    body: ""
+  },
+  intercept: {
+    title: "INTERCEPT_007.TXT",
+    body: `ZORIN INDUSTRIES // DECRYPTED MINE TELEMETRY INTERCEPT
+SOURCE: SILICON VALLEY SHAFT 4  |  CLEARANCE: 007 (VERIFIED)
+CROSS-LINKED FROM: inkrealm.info/avtak85
+====================================================================
+
+[ALERT] DETONATOR SEQUENCE ABORTED BY AGENT 007
+BOMB DISARM CODE    : 00785
+PARIS ENTRY CODE    : 38219
+CITY HALL ESCAPE    : 77402
+
+POST-INCIDENT LOG:
+- May Day defected inside the lower flooded shaft and aided 007.
+- Geiger counter telemetry confirmed blast core neutralized.
+- Silicon Valley fault line stabilized. Zorin airship fled bay area.
+
+ARCHIVED ON ZORINWRITE P3100 — INKREALM EDITION.
+"My name is Bond... James Bond."`
+  }
+};
+
+function syncInterceptUI() {
+  const btn = document.getElementById("interceptSlotBtn");
+  const box = document.getElementById("unlockBox");
+  if (interceptUnlocked) {
+    btn.classList.remove("locked");
+    btn.textContent = "🔓 INTERCEPT_007.TXT — Decrypted AVTAK '85 Mine Dossier (UNLOCKED)";
+    box.style.display = "none";
+  } else {
+    btn.classList.add("locked");
+    btn.textContent = "🔒 INTERCEPT_007.TXT — [LOCKED: REQUIRES AVTAK '85 CODE]";
+    box.style.display = "block";
+  }
+}
+
+function unlockIntercept(loadIntoEditor = false) {
+  interceptUnlocked = true;
+  try { localStorage.setItem("zorin_unlocked_007", "1"); } catch {}
+  syncInterceptUI();
+  beep(523, 0.08, 0.04);
+  setTimeout(() => beep(659, 0.08, 0.04), 90);
+  setTimeout(() => beep(880, 0.14, 0.04), 180);
+  if (loadIntoEditor) {
+    loadPreset("intercept");
+    showToast("★ CLEARANCE ACCEPTED — INTERCEPT_007.TXT DECRYPTED ★");
+  }
+}
+
+function handleInterceptSlot() {
+  if (interceptUnlocked) {
+    loadPreset("intercept");
+  } else {
+    document.getElementById("passcodeInput").focus();
+    document.getElementById("unlockMsg").textContent =
+      "Play AVTAK '85 to earn a 5-digit code, or drop INTERCEPT_007.TXT onto the screen.";
+    beep(240, 0.07, 0.04);
+  }
+}
+
+function tryPasscode() {
+  const inp = document.getElementById("passcodeInput");
+  const msg = document.getElementById("unlockMsg");
+  const code = inp.value.trim();
+  if (VALID_AVTAK_CODES.includes(code)) {
+    inp.value = "";
+    msg.textContent = "";
+    unlockIntercept(true);
+  } else {
+    msg.textContent = "ACCESS DENIED — INVALID CODE. (CLEAR A STAGE IN AVTAK '85!)";
+    beep(130, 0.16, 0.05, "sawtooth");
+  }
+}
+
+document.getElementById("passcodeInput").addEventListener("keydown", (e) => {
+  if (e.key === "Enter") {
+    e.preventDefault();
+    tryPasscode();
+  }
+});
+
+function loadState() {
+  try {
+    if (localStorage.getItem("zorin_unlocked_007") === "1") {
+      interceptUnlocked = true;
+    }
+    const saved = localStorage.getItem("zorin_wp_doc");
+    const savedTitle = localStorage.getItem("zorin_wp_title");
+    if (saved !== null) {
+      editor.value = saved;
+      if (savedTitle) docTitle.value = savedTitle;
+    } else {
+      editor.value = PRESETS.strike.body;
+      docTitle.value = PRESETS.strike.title;
+    }
+  } catch {
+    editor.value = PRESETS.strike.body;
+  }
+  syncInterceptUI();
+  updateStats();
+}
+
+function saveLocal() {
+  try {
+    localStorage.setItem("zorin_wp_doc", editor.value);
+    localStorage.setItem("zorin_wp_title", docTitle.value);
+    document.getElementById("saveState").textContent = "AUTO-SAVED";
+  } catch {}
+}
+
+editor.addEventListener("keydown", (e) => {
+  if (e.key === "Tab") {
+    e.preventDefault();
+    const s = editor.selectionStart;
+    const end = editor.selectionEnd;
+    editor.value = editor.value.substring(0, s) + "    " + editor.value.substring(end);
+    editor.selectionStart = editor.selectionEnd = s + 4;
+    saveLocal();
+    updateStats();
+  }
+  if (!e.ctrlKey && !e.metaKey && !e.altKey) {
+    if (e.key === "Enter") beep(360, 0.03, 0.03);
+    else if (e.key === "Backspace") beep(260, 0.02, 0.025);
+    else if (e.key.length === 1) beep(520 + (e.key.charCodeAt(0) % 7) * 25, 0.015, 0.02);
+  }
+});
+
+editor.addEventListener("input", () => { saveLocal(); updateStats(); });
+editor.addEventListener("keyup", updateStats);
+editor.addEventListener("click", updateStats);
+docTitle.addEventListener("input", saveLocal);
+
+function updateStats() {
+  const val = editor.value;
+  const chars = val.length;
+  const words = val.trim() ? val.trim().split(/\s+/).length : 0;
+  const pos = editor.selectionStart || 0;
+  const lines = val.slice(0, pos).split("\n");
+  document.getElementById("cursorPos").textContent =
+    `LN ${String(lines.length).padStart(2, "0")}  COL ${String(lines[lines.length - 1].length + 1).padStart(2, "0")}`;
+  document.getElementById("docStats").textContent =
+    `WORDS: ${String(words).padStart(3, "0")}  CHARS: ${String(chars).padStart(4, "0")}  640K FREE`;
+}
+
+// ---------------- EXPORT & BRANDING ----------------
+function downloadBlob(content, filename, mime) {
+  const blob = new Blob([content], { type: mime });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(a.href);
+  beep(880, 0.08, 0.04);
+}
+
+function escapeHtml(str) {
+  return str
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function saveTxt(branded = true) {
+  let name = (docTitle.value || "ZORIN_DOC.TXT").trim();
+  if (!/\.(txt|md)$/i.test(name)) name += ".txt";
+  const stamp = new Date().toISOString().slice(0, 19).replace("T", " ");
+  const header =
+`+--------------------------------------------------------------------+
+| ZORIN INDUSTRIES  ::  ZORINWRITE P3100 TERMINAL  ::  KEYBOARD 1    |
+| FILE: ${name.padEnd(28).slice(0,28)} DATE: ${stamp}   |
++--------------------------------------------------------------------+
+
+`;
+  const payload = branded ? (header + editor.value) : editor.value;
+  downloadBlob(payload, name, "text/plain;charset=utf-8");
+  closeModals();
+}
+
+function exportBrandedHtml() {
+  const rawName = (docTitle.value || "ZORIN_DOCUMENT").replace(/\.(txt|md|html)$/i, "").trim();
+  const safeTitle = escapeHtml(docTitle.value || "UNTITLED.TXT");
+  const safeBody = escapeHtml(editor.value);
+  const stamp = new Date().toLocaleString();
+
+  const htmlDoc = `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>${safeTitle} — Zorin Industries</title>
+<style>
+  body { font-family: "Courier New", Courier, monospace; background: #f3f5f2; color: #111; margin: 0; padding: 36px 18px; }
+  .sheet { max-width: 780px; margin: 0 auto; background: #fff; border: 2px solid #0b4619; padding: 36px 42px; box-shadow: 0 8px 28px rgba(0,0,0,0.12); }
+  .letterhead { display: flex; align-items: center; justify-content: space-between; border-bottom: 3px solid #0b4619; padding-bottom: 14px; margin-bottom: 24px; gap: 16px; }
+  .lh-left { display: flex; align-items: center; gap: 14px; }
+  .lh-logo { width: 58px; height: 58px; }
+  .lh-title { font-size: 20px; font-weight: bold; color: #0b4619; letter-spacing: 2px; }
+  .lh-sub { font-size: 11px; color: #3a6343; margin-top: 2px; }
+  .lh-meta { text-align: right; font-size: 11px; color: #444; line-height: 1.5; }
+  pre { white-space: pre-wrap; word-wrap: break-word; font-family: inherit; font-size: 14px; line-height: 1.65; margin: 0; }
+  .footer { margin-top: 32px; padding-top: 10px; border-top: 1px solid #cdd8cf; font-size: 10px; color: #55705b; display: flex; justify-content: space-between; }
+</style>
+</head>
+<body>
+  <div class="sheet">
+    <div class="letterhead">
+      <div class="lh-left">
+        <div class="lh-logo">${ZORIN_SVG}</div>
+        <div>
+          <div class="lh-title">ZORIN INDUSTRIES</div>
+          <div class="lh-sub">PHILIPS P3100 TERMINAL • ENTRY SYSTEM KEYBOARD 1</div>
+        </div>
+      </div>
+      <div class="lh-meta">
+        <div><strong>FILE:</strong> ${safeTitle}</div>
+        <div><strong>ISSUED:</strong> ${escapeHtml(stamp)}</div>
+      </div>
+    </div>
+    <pre>${safeBody}</pre>
+    <div class="footer">
+      <span>ZORIN INDUSTRIES CONFIDENTIAL</span>
+      <span>EXPORTED VIA ZORINWRITE • INKREALM</span>
+    </div>
+  </div>
+</body>
+</html>`;
+
+  downloadBlob(htmlDoc, `${rawName}_ZORIN.html`, "text/html;charset=utf-8");
+  closeModals();
+}
+
+function downloadSvgLogo() {
+  downloadBlob(ZORIN_SVG, "zorin-industries-logo.svg", "image/svg+xml;charset=utf-8");
+  closeModals();
+}
+
+function printBranded() {
+  document.getElementById("printMeta").innerHTML =
+    `<div><strong>FILE:</strong> ${escapeHtml(docTitle.value || "UNTITLED.TXT")}</div>
+     <div><strong>DATE:</strong> ${escapeHtml(new Date().toLocaleDateString())}</div>`;
+  window.print();
+}
+
+// ---------------- COMMANDS ----------------
+function newDoc() {
+  if (editor.value.trim() && !confirm("Clear current document and start fresh?")) return;
+  editor.value = "";
+  docTitle.value = "UNTITLED.TXT";
+  saveLocal();
+  updateStats();
+  editor.focus();
+}
+
+const themes = [
+  { cls: "", label: "MODE: ZORIN CRT" },
+  { cls: "theme-spectrum", label: "MODE: SPECTRUM 007" },
+  { cls: "theme-p3100", label: "MODE: PHILIPS P3100" }
+];
+let themeIdx = 0;
+function cycleTheme() {
+  themeIdx = (themeIdx + 1) % themes.length;
+  document.body.className = themes[themeIdx].cls;
+  document.getElementById("themeLabel").textContent = themes[themeIdx].label;
+  beep(660, 0.04, 0.03);
+}
+
+function toggle80Col() {
+  editor.classList.toggle("col80");
+  document.getElementById("btnWrap80").classList.toggle("on");
+}
+function toggleScanlines() {
+  crt.classList.toggle("scanlines");
+  document.getElementById("btnScan").classList.toggle("on");
+}
+
+function openHelp() { closeModals(); document.getElementById("helpModal").classList.add("open"); }
+function openFiles() {
+  closeModals();
+  syncInterceptUI();
+  document.getElementById("unlockMsg").textContent = "";
+  document.getElementById("filesModal").classList.add("open");
+}
+function openExport() { closeModals(); document.getElementById("exportModal").classList.add("open"); }
+function closeModals() {
+  document.getElementById("helpModal").classList.remove("open");
+  document.getElementById("filesModal").classList.remove("open");
+  document.getElementById("exportModal").classList.remove("open");
+}
+
+function loadPreset(key) {
+  const p = PRESETS[key];
+  if (!p) return;
+  editor.value = p.body;
+  docTitle.value = p.title;
+  saveLocal();
+  updateStats();
+  closeModals();
+  editor.focus();
+  beep(700, 0.06, 0.04);
+}
+
+function loadFromFile(file) {
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    const content = ev.target.result;
+    editor.value = content;
+    docTitle.value = file.name.toUpperCase();
+    saveLocal();
+    updateStats();
+    closeModals();
+    editor.focus();
+
+    if (
+      file.name.toUpperCase().includes("INTERCEPT_007") ||
+      content.includes("ENCRYPTED MINE TELEMETRY INTERCEPT")
+    ) {
+      unlockIntercept(false);
+      showToast("★ AVTAK '85 INTERCEPT VERIFIED — AGENT 007 CLEARANCE GRANTED ★");
+    }
+  };
+  reader.readAsText(file);
+}
+document.getElementById("fileInput").addEventListener("change", (e) => {
+  loadFromFile(e.target.files[0]);
+  e.target.value = "";
+});
+crt.addEventListener("dragover", (e) => e.preventDefault());
+crt.addEventListener("drop", (e) => {
+  e.preventDefault();
+  if (e.dataTransfer.files.length) loadFromFile(e.dataTransfer.files[0]);
+});
+
+function toggleFind(force) {
+  const bar = document.getElementById("findBar");
+  const open = typeof force === "boolean" ? force : !bar.classList.contains("open");
+  bar.classList.toggle("open", open);
+  if (open) document.getElementById("findInput").focus();
+  else editor.focus();
+}
+function findNext() {
+  const q = document.getElementById("findInput").value;
+  if (!q) return;
+  const text = editor.value.toLowerCase();
+  const ql = q.toLowerCase();
+  let idx = text.indexOf(ql, editor.selectionEnd);
+  if (idx === -1) idx = text.indexOf(ql, 0);
+  if (idx !== -1) {
+    editor.focus();
+    editor.setSelectionRange(idx, idx + q.length);
+  } else {
+    beep(180, 0.08, 0.04);
+  }
+}
+function replaceOne() {
+  const q = document.getElementById("findInput").value;
+  const r = document.getElementById("replaceInput").value;
+  if (!q) return;
+  const sel = editor.value.slice(editor.selectionStart, editor.selectionEnd);
+  if (sel.toLowerCase() === q.toLowerCase()) {
+    const s = editor.selectionStart;
+    editor.value = editor.value.slice(0, s) + r + editor.value.slice(editor.selectionEnd);
+    editor.setSelectionRange(s, s + r.length);
+    saveLocal();
+    updateStats();
+  }
+  findNext();
+}
+function replaceAll() {
+  const q = document.getElementById("findInput").value;
+  const r = document.getElementById("replaceInput").value;
+  if (!q) return;
+  const esc = q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  editor.value = editor.value.replace(new RegExp(esc, "gi"), r);
+  saveLocal();
+  updateStats();
+}
+
+setInterval(() => {
+  document.getElementById("clock").textContent = new Date().toTimeString().slice(0, 8);
+}, 1000);
+
+loadState();
+</script>
+</body>
+</html>
