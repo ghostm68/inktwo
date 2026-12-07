@@ -1,0 +1,1417 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>AVTAK '85 — 007 Spectrum Edition</title>
+<link id="favicon" rel="icon" type="image/svg+xml" href="" />
+<style>
+  :root {
+    --bg: #111;
+    --panel: #1b1b24;
+    --text: #eee;
+    --accent: #ffff00;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Courier New", Courier, monospace;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    user-select: none;
+  }
+  .frame {
+    background: var(--panel);
+    padding: 12px;
+    border: 3px solid #3a3a4a;
+    border-radius: 6px;
+    box-shadow: 0 14px 40px rgba(0, 0, 0, 0.7);
+    max-width: 680px;
+    width: 100%;
+  }
+  canvas {
+    display: block;
+    width: 100%;
+    height: auto;
+    background: #0000ff;
+    image-rendering: pixelated;
+    border: 2px solid #000;
+  }
+  .bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 10px;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .btns {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  button {
+    font-family: inherit;
+    font-weight: bold;
+    font-size: 12px;
+    padding: 6px 10px;
+    background: #2b2b3d;
+    color: #fff;
+    border: 2px solid #555570;
+    cursor: pointer;
+  }
+  button:hover { background: #3e3e58; border-color: var(--accent); }
+  button.active { background: #aa0000; border-color: var(--accent); color: #ffff00; }
+  button.rec-on { background: #d70000; border-color: #ffff00; color: #ffff00; }
+  button.keepsake { background: #0b4619; border-color: #39ff7a; color: #d8ffe2; }
+  button.keepsake:hover { background: #146928; }
+  .help {
+    margin-top: 10px;
+    font-size: 12px;
+    line-height: 1.5;
+    color: #ccc;
+    background: #121218;
+    padding: 8px 10px;
+    border: 1px solid #2d2d3a;
+  }
+  .help strong { color: #ffff00; }
+</style>
+</head>
+<body>
+<div class="frame">
+  <canvas id="game" width="640" height="480"></canvas>
+  <div class="bar">
+    <div class="btns" id="stageBtns">
+      <button data-stage="intro" onclick="jumpStage('intro')">Intro</button>
+      <button data-stage="paris" onclick="jumpStage('paris')">1: Paris</button>
+      <button data-stage="cityhall" onclick="jumpStage('cityhall')">2: City Hall</button>
+      <button data-stage="mine" onclick="jumpStage('mine')">3: The Mine</button>
+    </div>
+    <div class="btns">
+      <button id="muteBtn" onclick="toggleMute()">Sound: ON</button>
+      <button onclick="restartCurrent()">Restart</button>
+      <button onclick="snapScreen()">Snap PNG</button>
+      <button id="recBtn" onclick="toggleRec()">Rec Video</button>
+      <button id="dossierBtn" class="keepsake" onclick="downloadDossier()" style="display:none">Mission Card (.PNG)</button>
+      <button id="interceptBtn" class="keepsake" onclick="downloadIntercept()" style="display:none">ZorinWrite (.TXT)</button>
+    </div>
+  </div>
+  <div class="help" id="helpText">
+    <strong>Controls:</strong> Arrow Keys or WASD to move/jump/climb • <strong>SPACE</strong> to shoot / use active tool • <strong>1 / 2 / 3</strong> or <strong>Q / E</strong> to switch tools in Part 3 (Mine).
+  </div>
+</div>
+
+<script>
+// Spectrum 007 Badge Favicon
+const FAV_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <rect width="64" height="64" fill="#0000ff"/>
+  <rect x="6" y="6" width="52" height="52" fill="#ffff00"/>
+  <text x="32" y="38" text-anchor="middle" font-family="Courier New, monospace" font-weight="bold" font-size="24" fill="#ff0000">007</text>
+  <text x="32" y="52" text-anchor="middle" font-family="Courier New, monospace" font-weight="bold" font-size="10" fill="#0000ff">AVTAK85</text>
+</svg>`;
+document.getElementById("favicon").href = "data:image/svg+xml," + encodeURIComponent(FAV_SVG);
+
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+const helpEl = document.getElementById("helpText");
+
+// Authentic ZX Spectrum palette
+const PAL = {
+  black: "#000000",
+  blue: "#0000D7",
+  brightBlue: "#0000FF",
+  red: "#D70000",
+  brightRed: "#FF0000",
+  magenta: "#FF00FF",
+  green: "#00D700",
+  brightGreen: "#00FF00",
+  cyan: "#00FFFF",
+  yellow: "#FFFF00",
+  white: "#FFFFFF"
+};
+
+// ---------------- WEB AUDIO BEEPER ----------------
+let audioCtx = null;
+let muted = false;
+function ensureAudio() {
+  if (muted) return null;
+  if (!audioCtx) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (AC) audioCtx = new AC();
+  }
+  if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+  return audioCtx;
+}
+function beep(freq = 440, dur = 0.08, type = "square", vol = 0.06) {
+  try {
+    const ac = ensureAudio();
+    if (!ac) return;
+    const osc = ac.createOscillator();
+    const gain = ac.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, ac.currentTime);
+    gain.gain.setValueAtTime(vol, ac.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + dur);
+    osc.connect(gain);
+    gain.connect(ac.destination);
+    osc.start();
+    osc.stop(ac.currentTime + dur);
+  } catch {}
+}
+function toggleMute() {
+  muted = !muted;
+  document.getElementById("muteBtn").textContent = muted ? "Sound: OFF" : "Sound: ON";
+}
+
+// ---------------- INPUT ----------------
+const keys = {};
+const justPressed = {};
+window.addEventListener("keydown", (e) => {
+  if (["ArrowUp","ArrowDown","ArrowLeft","ArrowRight","Space"," ","Tab"].includes(e.key)) {
+    e.preventDefault();
+  }
+  ensureAudio();
+  const k = e.key.toLowerCase();
+  if (!keys[k]) justPressed[k] = true;
+  keys[k] = true;
+});
+window.addEventListener("keyup", (e) => {
+  keys[e.key.toLowerCase()] = false;
+});
+function consume(k) {
+  if (justPressed[k]) { justPressed[k] = false; return true; }
+  return false;
+}
+function clearJustPressed() {
+  for (const k in justPressed) justPressed[k] = false;
+}
+
+// ---------------- GLOBAL MISSION STATE ----------------
+const state = {
+  stage: "intro", // intro, title, paris, cityhall, mine, win, gameover
+  hasGeiger: true,
+  missionCode: "00785",
+  lives: 3,
+  message: "",
+  msgTimer: 0
+};
+
+function showMsg(txt, sec = 2.5) {
+  state.message = txt;
+  state.msgTimer = sec;
+}
+
+function updateStageButtons(name) {
+  document.querySelectorAll("#stageBtns button").forEach((btn) => {
+    btn.classList.toggle("active", btn.dataset.stage === name);
+  });
+}
+
+// ---------------- STAGE 0: GUNBARREL INTRO ----------------
+const intro = { t: 0, shot: false };
+
+function initIntro() {
+  intro.t = 0;
+  intro.shot = false;
+  helpEl.innerHTML = "<strong>Intro:</strong> Press <strong>SPACE</strong> at any time to start mission.";
+}
+
+function updateIntro(dt) {
+  intro.t += dt;
+  if (intro.t > 2.1 && !intro.shot) {
+    intro.shot = true;
+    beep(150, 0.22, "sawtooth", 0.12);
+  }
+  if (intro.t > 4.2 || consume(" ") || consume("enter")) {
+    startStage("title");
+  }
+}
+
+function drawIntro() {
+  ctx.fillStyle = PAL.black;
+  ctx.fillRect(0, 0, 640, 480);
+
+  const cx = intro.t < 1.8 ? 80 + (intro.t / 1.8) * 240 : 320;
+  const cy = 240;
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(cx, cy, 78, 0, Math.PI * 2);
+  ctx.fillStyle = PAL.white;
+  ctx.fill();
+  ctx.clip();
+
+  const bx = intro.t < 1.8 ? cx + 30 : 320;
+  ctx.fillStyle = PAL.black;
+  ctx.fillRect(bx - 12, cy - 38, 24, 22);
+  ctx.fillRect(bx - 18, cy - 16, 36, 48);
+  ctx.fillRect(bx - 16, cy + 32, 13, 38);
+  ctx.fillRect(bx + 3, cy + 32, 13, 38);
+  if (intro.t >= 1.8) {
+    ctx.fillRect(bx - 42, cy - 12, 28, 10);
+  }
+
+  if (intro.shot) {
+    const drop = Math.min(160, (intro.t - 2.1) * 180);
+    ctx.fillStyle = PAL.brightRed;
+    ctx.fillRect(cx - 80, cy - 80, 160, drop);
+  }
+  ctx.restore();
+
+  ctx.strokeStyle = PAL.cyan;
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.arc(cx, cy, 78, 0, Math.PI * 2);
+  ctx.stroke();
+
+  ctx.fillStyle = PAL.yellow;
+  ctx.font = "bold 18px Courier New";
+  ctx.textAlign = "center";
+  ctx.fillText("AVTAK '85 — INKREALM EDITION", 320, 420);
+  ctx.fillStyle = PAL.white;
+  ctx.font = "14px Courier New";
+  ctx.fillText("PRESS SPACE TO CONTINUE", 320, 448);
+}
+
+// ---------------- TITLE SCREEN ----------------
+function initTitle() {
+  helpEl.innerHTML = "<strong>Mission Briefing:</strong> Press <strong>SPACE</strong> to start Part 1 (Paris Chase), or use the stage buttons above.";
+}
+function updateTitle() {
+  if (consume(" ") || consume("enter")) {
+    state.lives = 3;
+    state.hasGeiger = false;
+    state.missionCode = "00785";
+    startStage("paris");
+  }
+}
+function drawTitle() {
+  ctx.fillStyle = PAL.brightBlue;
+  ctx.fillRect(0, 0, 640, 480);
+
+  ctx.fillStyle = PAL.yellow;
+  ctx.fillRect(150, 44, 340, 170);
+  ctx.fillStyle = PAL.brightRed;
+  ctx.textAlign = "center";
+  ctx.font = "bold 56px Courier New";
+  ctx.fillText("007", 290, 104);
+  ctx.fillRect(360, 74, 48, 10);
+  ctx.fillRect(360, 84, 14, 16);
+  ctx.font = "bold 34px Courier New";
+  ctx.fillText("A VIEW TO A KILL", 320, 152);
+  ctx.font = "bold 16px Courier New";
+  ctx.fillText("AVTAK '85 • SPECTRUM EDITION", 320, 188);
+
+  ctx.fillStyle = PAL.black;
+  ctx.fillRect(90, 240, 460, 185);
+  ctx.strokeStyle = PAL.cyan;
+  ctx.lineWidth = 3;
+  ctx.strokeRect(90, 240, 460, 185);
+
+  ctx.fillStyle = PAL.cyan;
+  ctx.font = "bold 18px Courier New";
+  ctx.fillText("THREE-PART MISSION BRIEFING", 320, 272);
+
+  ctx.fillStyle = PAL.white;
+  ctx.font = "14px Courier New";
+  ctx.fillText("PART 1: PARIS - Catch May Day's parachute!", 320, 306);
+  ctx.fillText("PART 2: CITY HALL - Rescue Stacey & grab Geiger!", 320, 332);
+  ctx.fillText("PART 3: THE MINE - Collect 5 codes & stop bomb!", 320, 358);
+
+  ctx.fillStyle = PAL.yellow;
+  ctx.font = "bold 18px Courier New";
+  ctx.fillText("PRESS SPACE TO ACCEPT MISSION", 320, 404);
+}
+
+// ---------------- STAGE 1: PARIS CHASE ----------------
+const paris = {
+  grid: [
+    [0,0,0,0,0,0,0,0,0],
+    [0,1,0,1,0,1,0,1,0],
+    [0,0,0,0,0,0,0,0,0],
+    [0,1,0,1,0,1,0,1,0],
+    [0,0,0,0,0,0,0,0,0],
+    [0,1,0,1,0,1,0,1,0],
+    [0,0,0,0,0,0,0,0,0]
+  ],
+  px: 0.5, py: 0.5,
+  dirX: 1, dirY: 0,
+  targetX: 8.5, targetY: 6.5,
+  altitude: 500,
+  roadblocks: [],
+  shootCooldown: 0,
+  flash: 0
+};
+
+function initParis() {
+  paris.px = 0.5;
+  paris.py = 0.5;
+  paris.dirX = 1;
+  paris.dirY = 0;
+  paris.targetX = 8.5;
+  paris.targetY = 6.5;
+  paris.altitude = 500;
+  paris.shootCooldown = 0;
+  paris.flash = 0;
+  paris.roadblocks = [
+    { x: 2.5, y: 0.5, alive: true },
+    { x: 4.5, y: 2.5, alive: true },
+    { x: 2.5, y: 4.5, alive: true },
+    { x: 6.5, y: 4.5, alive: true },
+    { x: 8.5, y: 3.5, alive: true },
+    { x: 5.5, y: 6.5, alive: true }
+  ];
+  helpEl.innerHTML = "<strong>Part 1 (Paris):</strong> Drive your taxi with <strong>Arrows/WASD</strong> to the blinking <strong>MD</strong> drop zone before May Day's altitude hits 0m. Press <strong>SPACE</strong> to shoot roadblocks!";
+}
+
+function isRoad(x, y) {
+  const gx = Math.floor(x), gy = Math.floor(y);
+  if (gx < 0 || gy < 0 || gx >= 9 || gy >= 7) return false;
+  return paris.grid[gy][gx] === 0;
+}
+
+function updateParis(dt) {
+  paris.altitude -= dt * 11;
+  if (paris.shootCooldown > 0) paris.shootCooldown -= dt;
+  if (paris.flash > 0) paris.flash -= dt;
+
+  let dx = 0, dy = 0;
+  if (keys["arrowleft"] || keys["a"]) dx = -1;
+  else if (keys["arrowright"] || keys["d"]) dx = 1;
+  if (keys["arrowup"] || keys["w"]) dy = -1;
+  else if (keys["arrowdown"] || keys["s"]) dy = 1;
+
+  if (dx !== 0 || dy !== 0) {
+    if (dx !== 0 && dy !== 0) dy = 0;
+    paris.dirX = dx;
+    paris.dirY = dy;
+    const spd = 2.6;
+    const nx = paris.px + dx * spd * dt;
+    const ny = paris.py + dy * spd * dt;
+    const r = 0.25;
+    if (
+      isRoad(nx - r, ny - r) && isRoad(nx + r, ny - r) &&
+      isRoad(nx - r, ny + r) && isRoad(nx + r, ny + r)
+    ) {
+      const hitBlock = paris.roadblocks.find(b => b.alive && Math.hypot(nx - b.x, ny - b.y) < 0.42);
+      if (!hitBlock) {
+        paris.px = nx;
+        paris.py = ny;
+      } else if (paris.flash <= 0) {
+        paris.flash = 0.4;
+        beep(110, 0.1, "sawtooth", 0.08);
+        showMsg("ROADBLOCK AHEAD! PRESS SPACE TO SHOOT!", 1.5);
+      }
+    }
+  }
+
+  if (consume(" ") && paris.shootCooldown <= 0) {
+    paris.shootCooldown = 0.25;
+    beep(680, 0.07, "square", 0.07);
+    for (const b of paris.roadblocks) {
+      if (!b.alive) continue;
+      const vx = b.x - paris.px;
+      const vy = b.y - paris.py;
+      const dist = Math.hypot(vx, vy);
+      const dot = vx * paris.dirX + vy * paris.dirY;
+      if (dist < 2.2 && dot > 0.2) {
+        b.alive = false;
+        beep(220, 0.14, "sawtooth", 0.09);
+        showMsg("ROADBLOCK CLEARED!", 1.2);
+        break;
+      }
+    }
+  }
+
+  if (Math.hypot(paris.px - paris.targetX, paris.py - paris.targetY) < 0.48) {
+    beep(523, 0.1); setTimeout(() => beep(659, 0.1), 100); setTimeout(() => beep(784, 0.2), 200);
+    state.missionCode = "38219";
+    showMsg("MAY DAY SPOTTED! CODE: 38219 -> SAN FRANCISCO", 2.5);
+    startStage("cityhall");
+    return;
+  }
+
+  if (paris.altitude <= 0) {
+    beep(100, 0.3, "sawtooth", 0.1);
+    state.stage = "gameover";
+    state.message = "MAY DAY ESCAPED IN PARIS!";
+  }
+}
+
+function drawParis() {
+  ctx.fillStyle = PAL.brightBlue;
+  ctx.fillRect(0, 0, 640, 480);
+
+  ctx.fillStyle = PAL.black;
+  ctx.fillRect(20, 20, 380, 175);
+  ctx.strokeStyle = PAL.yellow;
+  ctx.lineWidth = 3;
+  ctx.strokeRect(20, 20, 380, 175);
+
+  ctx.fillStyle = PAL.blue;
+  ctx.fillRect(22, 22, 376, 75);
+  ctx.fillStyle = PAL.cyan;
+  ctx.beginPath();
+  ctx.moveTo(210, 28); ctx.lineTo(185, 97); ctx.lineTo(235, 97); ctx.closePath();
+  ctx.fill();
+
+  ctx.fillStyle = "#222";
+  ctx.beginPath();
+  ctx.moveTo(165, 97); ctx.lineTo(255, 97); ctx.lineTo(395, 193); ctx.lineTo(25, 193);
+  ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = PAL.white;
+  ctx.setLineDash([8, 8]);
+  ctx.beginPath(); ctx.moveTo(210, 97); ctx.lineTo(210, 193); ctx.stroke();
+  ctx.setLineDash([]);
+
+  let ahead = null;
+  for (const b of paris.roadblocks) {
+    if (!b.alive) continue;
+    const vx = b.x - paris.px, vy = b.y - paris.py;
+    const dot = vx * paris.dirX + vy * paris.dirY;
+    const perp = Math.abs(vx * paris.dirY - vy * paris.dirX);
+    if (dot > 0 && dot < 2.2 && perp < 0.4) {
+      ahead = dot; break;
+    }
+  }
+  if (ahead !== null) {
+    const scale = Math.max(0.3, 1.2 - ahead * 0.4);
+    const w = 110 * scale, h = 42 * scale;
+    ctx.fillStyle = PAL.brightRed;
+    ctx.fillRect(210 - w / 2, 145 - h / 2, w, h);
+    ctx.fillStyle = PAL.yellow;
+    ctx.fillRect(210 - w / 2 + 8, 145 - h / 2 + 8, w - 16, h * 0.35);
+  }
+
+  ctx.fillStyle = paris.flash > 0 ? PAL.brightRed : PAL.yellow;
+  ctx.fillRect(22, 175, 376, 18);
+
+  ctx.fillStyle = PAL.black;
+  ctx.fillRect(420, 20, 200, 175);
+  ctx.strokeStyle = PAL.cyan;
+  ctx.strokeRect(420, 20, 200, 175);
+  ctx.fillStyle = PAL.yellow;
+  ctx.font = "bold 16px Courier New";
+  ctx.textAlign = "center";
+  ctx.fillText("PART 1: PARIS", 520, 44);
+  ctx.fillStyle = PAL.cyan;
+  ctx.fillText("MAY DAY ALT", 520, 72);
+  ctx.fillStyle = PAL.brightRed;
+  ctx.font = "bold 28px Courier New";
+  ctx.fillText(`${Math.max(0, Math.ceil(paris.altitude))}m`, 520, 108);
+
+  const py = 122 + (1 - paris.altitude / 500) * 45;
+  ctx.fillStyle = PAL.magenta;
+  ctx.beginPath(); ctx.arc(520, py, 14, Math.PI, 0); ctx.fill();
+  ctx.fillStyle = PAL.white;
+  ctx.fillRect(517, py + 8, 6, 10);
+
+  const mx = 65, my = 212, cell = 34;
+  ctx.fillStyle = PAL.black;
+  ctx.fillRect(mx - 10, my - 8, 9 * cell + 20, 7 * cell + 16);
+  for (let r = 0; r < 7; r++) {
+    for (let c = 0; c < 9; c++) {
+      if (paris.grid[r][c] === 1) {
+        ctx.fillStyle = PAL.blue;
+        ctx.fillRect(mx + c * cell + 2, my + r * cell + 2, cell - 4, cell - 4);
+      } else {
+        ctx.fillStyle = "#1a1a1a";
+        ctx.fillRect(mx + c * cell, my + r * cell, cell, cell);
+      }
+    }
+  }
+
+  if (Math.floor(performance.now() / 220) % 2 === 0) {
+    ctx.fillStyle = PAL.brightGreen;
+    ctx.fillRect(mx + paris.targetX * cell - 10, my + paris.targetY * cell - 10, 20, 20);
+  }
+  ctx.fillStyle = PAL.white;
+  ctx.font = "bold 11px Courier New";
+  ctx.fillText("MD", mx + paris.targetX * cell, my + paris.targetY * cell + 4);
+
+  for (const b of paris.roadblocks) {
+    if (!b.alive) continue;
+    ctx.fillStyle = PAL.brightRed;
+    ctx.fillRect(mx + b.x * cell - 7, my + b.y * cell - 7, 14, 14);
+  }
+
+  ctx.fillStyle = PAL.yellow;
+  ctx.fillRect(mx + paris.px * cell - 8, my + paris.py * cell - 8, 16, 16);
+  ctx.fillStyle = PAL.black;
+  ctx.fillRect(mx + paris.px * cell + paris.dirX * 5 - 2, my + paris.py * cell + paris.dirY * 5 - 2, 4, 4);
+
+  ctx.fillStyle = PAL.yellow;
+  ctx.textAlign = "left";
+  ctx.font = "bold 14px Courier New";
+  ctx.fillText("MAP LEGEND:", 400, 240);
+  ctx.fillStyle = PAL.yellow; ctx.fillRect(400, 256, 12, 12);
+  ctx.fillStyle = PAL.white; ctx.fillText("007 TAXI", 420, 267);
+  ctx.fillStyle = PAL.brightRed; ctx.fillRect(400, 280, 12, 12);
+  ctx.fillStyle = PAL.white; ctx.fillText("ROADBLOCK (SPACE)", 420, 291);
+  ctx.fillStyle = PAL.brightGreen; ctx.fillRect(400, 304, 12, 12);
+  ctx.fillStyle = PAL.white; ctx.fillText("MAY DAY LANDING", 420, 315);
+}
+
+// ---------------- STAGE 2: SAN FRANCISCO CITY HALL ----------------
+const hall = {
+  px: 80, py: 380,
+  hp: 3,
+  hasKey: false,
+  hasBucket: false,
+  hasStacey: false,
+  geigerPicked: false,
+  invuln: 0,
+  fires: [],
+  stairs: [
+    { x: 500, yTop: 280, yBot: 380 },
+    { x: 140, yTop: 180, yBot: 280 }
+  ]
+};
+
+function initCityHall() {
+  hall.px = 80;
+  hall.py = 380;
+  hall.hp = 3;
+  hall.hasKey = false;
+  hall.hasBucket = false;
+  hall.hasStacey = false;
+  hall.geigerPicked = false;
+  hall.invuln = 0;
+  hall.fires = [
+    { x: 350, y: 380, alive: true },
+    { x: 260, y: 280, alive: true },
+    { x: 380, y: 180, alive: true }
+  ];
+  helpEl.innerHTML = "<strong>Part 2 (City Hall):</strong> Move with <strong>Arrows/WASD</strong> (Up/Down on stairs). Grab the <strong>BUCKET</strong> to douse fires (<strong>SPACE</strong>), get the <strong>KEY</strong> & <strong>GEIGER COUNTER</strong>, rescue <strong>STACEY</strong> on Floor 3, and reach the <strong>EXIT</strong>!";
+}
+
+function updateCityHall(dt) {
+  if (hall.invuln > 0) hall.invuln -= dt;
+
+  let vx = 0;
+  if (keys["arrowleft"] || keys["a"]) vx = -180;
+  if (keys["arrowright"] || keys["d"]) vx = 180;
+  hall.px = Math.max(48, Math.min(592, hall.px + vx * dt));
+
+  const nearStair = hall.stairs.find(s => Math.abs(hall.px - s.x) < 24 && hall.py >= s.yTop - 5 && hall.py <= s.yBot + 5);
+  if (nearStair) {
+    if (keys["arrowup"] || keys["w"]) hall.py = Math.max(nearStair.yTop, hall.py - 140 * dt);
+    if (keys["arrowdown"] || keys["s"]) hall.py = Math.min(nearStair.yBot, hall.py + 140 * dt);
+  } else {
+    const floors = [180, 280, 380];
+    let best = floors[0];
+    for (const f of floors) if (Math.abs(hall.py - f) < Math.abs(hall.py - best)) best = f;
+    hall.py = best;
+  }
+
+  if (!hall.hasBucket && Math.hypot(hall.px - 200, hall.py - 380) < 28) {
+    hall.hasBucket = true; beep(600, 0.1); showMsg("GOT WATER BUCKET! PRESS SPACE NEAR FIRE!");
+  }
+  if (!hall.geigerPicked && Math.hypot(hall.px - 420, hall.py - 280) < 28) {
+    hall.geigerPicked = true; state.hasGeiger = true; beep(760, 0.12); showMsg("GOT GEIGER COUNTER FOR THE MINE!");
+  }
+  if (!hall.hasKey && Math.hypot(hall.px - 90, hall.py - 180) < 28) {
+    hall.hasKey = true; beep(840, 0.12); showMsg("GOT MASTER KEY!");
+  }
+  if (!hall.hasStacey && Math.hypot(hall.px - 520, hall.py - 180) < 32) {
+    hall.hasStacey = true; beep(660, 0.15); showMsg("RESCUED STACEY! HEAD TO FLOOR 1 EXIT!");
+  }
+
+  if (consume(" ") && hall.hasBucket) {
+    for (const f of hall.fires) {
+      if (f.alive && Math.abs(hall.px - f.x) < 55 && Math.abs(hall.py - f.y) < 30) {
+        f.alive = false;
+        beep(320, 0.15, "triangle", 0.09);
+        showMsg("FIRE EXTINGUISHED!", 1.2);
+      }
+    }
+  }
+
+  for (const f of hall.fires) {
+    if (f.alive && Math.abs(hall.px - f.x) < 22 && Math.abs(hall.py - f.y) < 22 && hall.invuln <= 0) {
+      hall.hp--;
+      hall.invuln = 1.1;
+      beep(120, 0.2, "sawtooth", 0.1);
+      showMsg("BURNED! USE THE BUCKET (SPACE)!", 1.5);
+      if (hall.hp <= 0) {
+        state.stage = "gameover";
+        state.message = "TRAPPED IN BURNING CITY HALL!";
+        return;
+      }
+    }
+  }
+
+  if (Math.abs(hall.px - 575) < 26 && Math.abs(hall.py - 380) < 24) {
+    if (hall.hasKey && hall.hasStacey) {
+      beep(523, 0.1); setTimeout(() => beep(659, 0.1), 100); setTimeout(() => beep(880, 0.2), 200);
+      state.missionCode = "77402";
+      showMsg("ESCAPED CITY HALL! CODE: 77402 -> SILICON VALLEY", 2.5);
+      startStage("mine");
+    } else if (!hall.hasStacey || !hall.hasKey) {
+      showMsg("NEED BOTH STACEY & KEY TO EXIT!", 1.4);
+    }
+  }
+}
+
+function drawCityHall() {
+  ctx.fillStyle = PAL.brightBlue;
+  ctx.fillRect(0, 0, 640, 480);
+
+  ctx.fillStyle = PAL.black;
+  ctx.fillRect(20, 18, 600, 64);
+  ctx.strokeStyle = PAL.yellow;
+  ctx.lineWidth = 3;
+  ctx.strokeRect(20, 18, 600, 64);
+  ctx.fillStyle = PAL.yellow;
+  ctx.font = "bold 18px Courier New";
+  ctx.textAlign = "left";
+  ctx.fillText("PART 2: SAN FRANCISCO CITY HALL", 36, 44);
+  ctx.fillStyle = PAL.white;
+  ctx.font = "14px Courier New";
+  ctx.fillText(
+    `HP:${hall.hp}  BUCKET:${hall.hasBucket?"YES":"NO"}  KEY:${hall.hasKey?"YES":"NO"}  GEIGER:${hall.geigerPicked?"YES":"NO"}  STACEY:${hall.hasStacey?"OK":"NO"}`,
+    36, 68
+  );
+
+  ctx.fillStyle = PAL.black;
+  ctx.fillRect(30, 100, 580, 340);
+  ctx.strokeStyle = PAL.cyan;
+  ctx.strokeRect(30, 100, 580, 340);
+
+  ctx.fillStyle = PAL.red;
+  ctx.fillRect(32, 180, 576, 12);
+  ctx.fillRect(32, 280, 576, 12);
+  ctx.fillRect(32, 380, 576, 12);
+
+  ctx.fillStyle = PAL.cyan;
+  ctx.font = "12px Courier New";
+  ctx.fillText("FLOOR 3", 40, 125);
+  ctx.fillText("FLOOR 2", 40, 215);
+  ctx.fillText("FLOOR 1", 40, 315);
+
+  ctx.fillStyle = PAL.yellow;
+  for (const s of hall.stairs) {
+    for (let y = s.yTop; y < s.yBot; y += 12) {
+      ctx.fillRect(s.x - 16, y, 32, 5);
+    }
+  }
+
+  ctx.fillStyle = (hall.hasKey && hall.hasStacey) ? PAL.brightGreen : PAL.magenta;
+  ctx.fillRect(560, 336, 32, 44);
+  ctx.fillStyle = PAL.black;
+  ctx.font = "bold 11px Courier New";
+  ctx.fillText("EXIT", 563, 362);
+
+  if (!hall.hasBucket) {
+    ctx.fillStyle = PAL.cyan; ctx.fillRect(190, 358, 20, 22);
+    ctx.fillStyle = PAL.white; ctx.fillText("BUCKET", 180, 352);
+  }
+  if (!hall.geigerPicked) {
+    ctx.fillStyle = PAL.brightGreen; ctx.fillRect(410, 258, 22, 22);
+    ctx.fillStyle = PAL.white; ctx.fillText("GEIGER", 400, 252);
+  }
+  if (!hall.hasKey) {
+    ctx.fillStyle = PAL.yellow; ctx.fillRect(82, 160, 18, 14);
+    ctx.fillStyle = PAL.white; ctx.fillText("KEY", 80, 154);
+  }
+  if (!hall.hasStacey) {
+    ctx.fillStyle = PAL.magenta; ctx.fillRect(512, 144, 16, 36);
+    ctx.fillStyle = PAL.yellow; ctx.fillText("STACEY", 500, 138);
+  }
+
+  const flicker = Math.floor(performance.now() / 120) % 2;
+  for (const f of hall.fires) {
+    if (!f.alive) continue;
+    ctx.fillStyle = flicker ? PAL.brightRed : PAL.yellow;
+    ctx.beginPath();
+    ctx.moveTo(f.x - 18, f.y);
+    ctx.lineTo(f.x - 8, f.y - 34);
+    ctx.lineTo(f.x, f.y - 16);
+    ctx.lineTo(f.x + 10, f.y - 38);
+    ctx.lineTo(f.x + 18, f.y);
+    ctx.closePath(); ctx.fill();
+  }
+
+  if (hall.invuln <= 0 || Math.floor(performance.now() / 80) % 2 === 0) {
+    ctx.fillStyle = PAL.white;
+    ctx.fillRect(hall.px - 8, hall.py - 36, 16, 36);
+    ctx.fillStyle = PAL.cyan;
+    ctx.fillRect(hall.px - 6, hall.py - 44, 12, 8);
+  }
+  if (hall.hasStacey) {
+    ctx.fillStyle = PAL.magenta;
+    ctx.fillRect(hall.px - 26, hall.py - 34, 14, 34);
+  }
+}
+
+// ---------------- STAGE 3: SILICON VALLEY MINE ----------------
+const mine = {
+  timeLeft: 3600,
+  px: 80, py: 410,
+  vx: 0, vy: 0,
+  facing: 1,
+  grounded: false,
+  onRope: false,
+  safeX: 80, safeY: 410,
+  camX: 0,
+  tool: 0,
+  tools: ["**RETURN**", "*GRAPNEL**", "**PLANK***"],
+  geigerTimer: 0,
+  platforms: [],
+  ropes: [],
+  rocks: [],
+  codes: [],
+  maydayTalked: false,
+  bombX: 2220,
+  bombY: 410
+};
+
+function initMine() {
+  mine.timeLeft = 3600;
+  mine.px = 80;
+  mine.py = 410;
+  mine.vx = 0;
+  mine.vy = 0;
+  mine.facing = 1;
+  mine.grounded = true;
+  mine.onRope = false;
+  mine.safeX = 80;
+  mine.safeY = 410;
+  mine.camX = 0;
+  mine.tool = 0;
+  mine.maydayTalked = false;
+  mine.geigerTimer = 0;
+
+  mine.platforms = [
+    { x: 0, y: 410, w: 460, h: 70 },
+    { x: 560, y: 410, w: 540, h: 70 },
+    { x: 1210, y: 410, w: 480, h: 70 },
+    { x: 1800, y: 410, w: 580, h: 70 },
+    { x: 300, y: 315, w: 280, h: 20 },
+    { x: 760, y: 300, w: 320, h: 20 },
+    { x: 1320, y: 310, w: 290, h: 20 },
+    { x: 1880, y: 315, w: 220, h: 20 }
+  ];
+
+  mine.ropes = [
+    { x: 330, yTop: 240, yBot: 410 }
+  ];
+
+  mine.rocks = [
+    { x: 640, y: 230, baseY: 230, vy: 0, state: "wait" },
+    { x: 960, y: 230, baseY: 230, vy: 0, state: "wait" },
+    { x: 1450, y: 230, baseY: 230, vy: 0, state: "wait" },
+    { x: 1960, y: 230, baseY: 230, vy: 0, state: "wait" }
+  ];
+
+  mine.codes = [
+    { x: 420, y: 292, digit: "0", got: false },
+    { x: 880, y: 277, digit: "0", got: false },
+    { x: 1020, y: 387, digit: "7", got: false },
+    { x: 1460, y: 287, digit: "8", got: false },
+    { x: 2020, y: 292, digit: "5", got: false }
+  ];
+
+  helpEl.innerHTML = "<strong>Part 3 (Silicon Valley Mine):</strong> Arrows/WASD to run/jump/climb • <strong>1</strong> (Grapnel) + <strong>SPACE</strong> shoots climbable ropes • <strong>2</strong> (Plank) + <strong>SPACE</strong> bridges pits • Collect all <strong>5 CODE DIGITS</strong> & reach Zorin's Bomb!";
+}
+
+function updateMine(dt) {
+  mine.timeLeft = Math.max(0, mine.timeLeft - dt * 12);
+  if (mine.timeLeft <= 0) {
+    state.stage = "gameover";
+    state.message = "SILICON VALLEY DESTROYED BY ZORIN'S BOMB!";
+    return;
+  }
+
+  if (consume("1")) mine.tool = 1;
+  if (consume("2")) mine.tool = 2;
+  if (consume("3") || consume("escape")) mine.tool = 0;
+  if (consume("q")) mine.tool = (mine.tool + 2) % 3;
+  if (consume("e") || consume("tab")) mine.tool = (mine.tool + 1) % 3;
+
+  let moveX = 0;
+  if (keys["arrowleft"] || keys["a"]) { moveX = -1; mine.facing = -1; }
+  if (keys["arrowright"] || keys["d"]) { moveX = 1; mine.facing = 1; }
+  mine.vx = moveX * 185;
+  mine.px = Math.max(24, Math.min(2340, mine.px + mine.vx * dt));
+
+  const nearRope = mine.ropes.find(r => Math.abs(mine.px - r.x) < 18 && mine.py >= r.yTop && mine.py <= r.yBot + 10);
+  if (nearRope && (keys["arrowup"] || keys["w"] || keys["arrowdown"] || keys["s"])) {
+    mine.onRope = true;
+    mine.vy = 0;
+  }
+  if (!nearRope) mine.onRope = false;
+
+  if (mine.onRope) {
+    if (keys["arrowup"] || keys["w"]) mine.py -= 130 * dt;
+    if (keys["arrowdown"] || keys["s"]) mine.py += 130 * dt;
+    mine.py = Math.max(nearRope.yTop, Math.min(nearRope.yBot, mine.py));
+    mine.grounded = false;
+  } else {
+    if ((consume("arrowup") || consume("w")) && mine.grounded) {
+      mine.vy = -345;
+      mine.grounded = false;
+      beep(380, 0.06, "square", 0.05);
+    }
+
+    const prevY = mine.py;
+    mine.vy += 860 * dt;
+    mine.py += mine.vy * dt;
+    mine.grounded = false;
+
+    for (const p of mine.platforms) {
+      if (mine.px + 8 > p.x && mine.px - 8 < p.x + p.w) {
+        if (mine.vy >= 0 && prevY <= p.y + 6 && mine.py >= p.y) {
+          mine.py = p.y;
+          mine.vy = 0;
+          mine.grounded = true;
+          if (!p.isPlank) {
+            mine.safeX = Math.max(p.x + 24, Math.min(p.x + p.w - 24, mine.px));
+            mine.safeY = p.y;
+          }
+          break;
+        }
+      }
+    }
+  }
+
+  if (mine.py > 485) {
+    state.lives--;
+    beep(100, 0.25, "sawtooth", 0.1);
+    if (state.lives <= 0) {
+      state.stage = "gameover";
+      state.message = "007 FELL INTO A MINE SHAFT!";
+      return;
+    }
+    mine.px = mine.safeX;
+    mine.py = mine.safeY;
+    mine.vy = 0;
+    showMsg(`FELL IN SHAFT! LIVES LEFT: ${state.lives}`, 2);
+  }
+
+  if (consume(" ")) {
+    if (mine.tool === 1 || (mine.tool === 0 && !mine.grounded)) {
+      if (!mine.ropes.some(r => Math.abs(r.x - mine.px) < 28)) {
+        mine.ropes.push({ x: mine.px, yTop: 228, yBot: mine.py });
+        beep(720, 0.1, "square", 0.07);
+        showMsg("GRAPNEL ROPE FIRED!", 1.2);
+      }
+    } else if (mine.tool === 2 || mine.tool === 0) {
+      const px = mine.px + mine.facing * 50;
+      mine.platforms.push({ x: px - 68, y: 410, w: 136, h: 12, isPlank: true });
+      beep(280, 0.1, "triangle", 0.08);
+      showMsg("PLANK LAID!", 1.2);
+    }
+  }
+
+  for (const rk of mine.rocks) {
+    if (rk.state === "wait") {
+      if (Math.abs(mine.px - rk.x) < 110) rk.state = "fall";
+    } else if (rk.state === "fall") {
+      rk.vy += 520 * dt;
+      rk.y += rk.vy * dt;
+      if (Math.abs(mine.px - rk.x) < 16 && Math.abs((mine.py - 20) - rk.y) < 22) {
+        state.lives--;
+        beep(110, 0.25, "sawtooth", 0.1);
+        rk.y = rk.baseY; rk.vy = 0; rk.state = "wait";
+        if (state.lives <= 0) {
+          state.stage = "gameover";
+          state.message = "CRUSHED BY FALLING ROCKS!";
+          return;
+        }
+        showMsg(`HIT BY ROCKFALL! LIVES: ${state.lives}`, 1.8);
+      }
+      if (rk.y > 460) {
+        rk.y = rk.baseY; rk.vy = 0; rk.state = "wait";
+      }
+    }
+  }
+
+  for (const c of mine.codes) {
+    if (!c.got && Math.hypot(mine.px - c.x, (mine.py - 18) - c.y) < 26) {
+      c.got = true;
+      beep(880, 0.12, "square", 0.08);
+      const count = mine.codes.filter(x => x.got).length;
+      showMsg(`CODE DIGIT "${c.digit}" FOUND! (${count}/5)`, 2);
+    }
+  }
+
+  if (!mine.maydayTalked && Math.abs(mine.px - 2130) < 35 && Math.abs(mine.py - 410) < 30) {
+    mine.maydayTalked = true;
+    beep(540, 0.15);
+    showMsg("MAY DAY: 'STOP ZORIN! DEFUSE THE BOMB!'", 3);
+  }
+
+  if (Math.abs(mine.px - mine.bombX) < 34 && Math.abs(mine.py - mine.bombY) < 35) {
+    const count = mine.codes.filter(x => x.got).length;
+    if (count >= 5) {
+      beep(523, 0.12); setTimeout(() => beep(659, 0.12), 120); setTimeout(() => beep(784, 0.12), 240); setTimeout(() => beep(1046, 0.35), 360);
+      state.stage = "win";
+      document.getElementById("dossierBtn").style.display = "inline-block";
+      document.getElementById("interceptBtn").style.display = "inline-block";
+    } else {
+      showMsg(`NEED ALL 5 CODE DIGITS TO DEFUSE! (${count}/5)`, 1.6);
+    }
+  }
+
+  if (state.hasGeiger) {
+    const dist = Math.abs(mine.px - mine.bombX);
+    const interval = Math.max(0.12, Math.min(1.6, dist / 1400));
+    mine.geigerTimer += dt;
+    if (mine.geigerTimer >= interval) {
+      mine.geigerTimer = 0;
+      beep(1250, 0.018, "square", 0.03);
+    }
+  }
+
+  const targetCam = Math.max(0, Math.min(2380 - 600, mine.px - 300));
+  mine.camX += (targetCam - mine.camX) * Math.min(1, dt * 8);
+}
+
+function drawMine() {
+  ctx.fillStyle = PAL.brightBlue;
+  ctx.fillRect(0, 0, 640, 480);
+
+  // Top-left Yellow 007 Logo Box
+  ctx.fillStyle = PAL.yellow;
+  ctx.fillRect(20, 20, 140, 160);
+  ctx.fillStyle = PAL.brightRed;
+  ctx.textAlign = "center";
+  ctx.font = "bold 36px Courier New";
+  ctx.fillText("007", 72, 58);
+  ctx.fillRect(104, 34, 36, 7);
+  ctx.fillRect(104, 41, 10, 11);
+  ctx.fillRect(22, 68, 136, 2);
+  ctx.font = "bold 22px Courier New";
+  ctx.fillText("A VIEW", 90, 94);
+  ctx.fillRect(22, 100, 136, 2);
+  ctx.font = "bold 14px Courier New";
+  ctx.fillText("TO", 90, 118);
+  ctx.fillRect(22, 124, 136, 2);
+  ctx.font = "bold 24px Courier New";
+  ctx.fillText("A KILL", 90, 154);
+  ctx.fillRect(22, 162, 136, 2);
+
+  // Top-center Red Timer Box
+  ctx.fillStyle = PAL.brightRed;
+  ctx.fillRect(180, 20, 280, 40);
+  const mins = Math.floor(mine.timeLeft / 60);
+  const secs = Math.floor(mine.timeLeft % 60);
+  const cs = Math.floor((mine.timeLeft * 100) % 100);
+  const pad = (n) => String(n).padStart(2, "0");
+  ctx.fillStyle = PAL.yellow;
+  ctx.font = "bold 22px Courier New";
+  ctx.fillText(`${pad(mins)} : ${pad(secs)} : ${pad(cs)}`, 320, 48);
+
+  // Item Slider Box
+  ctx.fillStyle = PAL.brightRed;
+  ctx.fillRect(220, 80, 200, 18);
+  ctx.fillStyle = PAL.yellow;
+  ctx.font = "bold 14px Courier New";
+  ctx.fillText("↓", 320, 94);
+
+  ctx.fillStyle = PAL.magenta;
+  ctx.fillRect(220, 98, 200, 40);
+  const slots = ["JUMP", "ROPE", "PLNK"];
+  for (let i = 0; i < 3; i++) {
+    const sx = 238 + i * 58;
+    ctx.fillStyle = mine.tool === i ? PAL.yellow : PAL.black;
+    ctx.fillRect(sx, 102, 46, 32);
+    ctx.fillStyle = mine.tool === i ? PAL.brightRed : PAL.yellow;
+    ctx.font = "bold 12px Courier New";
+    ctx.fillText(slots[i], sx + 23, 122);
+  }
+
+  // Action Text Box
+  ctx.fillStyle = PAL.brightRed;
+  ctx.fillRect(220, 160, 200, 18);
+  ctx.fillStyle = PAL.yellow;
+  ctx.fillText("↓", 320, 174);
+  ctx.fillStyle = PAL.white;
+  ctx.fillRect(220, 178, 200, 22);
+  ctx.fillStyle = PAL.black;
+  ctx.font = "bold 16px Courier New";
+  ctx.fillText(mine.tools[mine.tool], 320, 195);
+
+  // Top-right Cyan Geiger Counter Box
+  ctx.fillStyle = PAL.cyan;
+  ctx.fillRect(480, 20, 140, 160);
+  ctx.fillStyle = PAL.brightBlue;
+  ctx.fillRect(500, 38, 100, 60);
+  ctx.fillStyle = PAL.cyan;
+  for (let i = 0; i <= 10; i++) {
+    ctx.fillRect(505 + i * 9, 38, 2, i % 2 === 0 ? 14 : 8);
+  }
+  const dist = Math.abs(mine.px - mine.bombX);
+  const ratio = state.hasGeiger ? Math.max(0.05, Math.min(0.95, 1 - dist / 2200)) : 0.1;
+  ctx.fillRect(505 + ratio * 90, 56, 3, 42);
+
+  const blink = state.hasGeiger && Math.floor(performance.now() / Math.max(80, dist * 0.4)) % 2 === 0;
+  ctx.fillStyle = blink ? PAL.yellow : PAL.brightRed;
+  ctx.beginPath(); ctx.arc(530, 112, 6, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(570, 112, 6, 0, Math.PI * 2); ctx.fill();
+
+  ctx.fillStyle = PAL.brightRed;
+  ctx.font = "bold 16px Courier New";
+  ctx.fillText("GEIGER", 550, 142);
+  ctx.fillText("COUNTER", 550, 162);
+
+  // Bottom Mine Viewport
+  const vx = 20, vy = 220, vw = 600, vh = 240;
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(vx, vy, vw, vh);
+  ctx.clip();
+
+  ctx.fillStyle = PAL.black;
+  ctx.fillRect(vx, vy, vw, vh);
+
+  const ox = vx - mine.camX;
+
+  ctx.fillStyle = PAL.magenta;
+  for (let x = 0; x < 2400; x += 60) {
+    const h = 14 + ((x * 17) % 24);
+    ctx.beginPath();
+    ctx.moveTo(ox + x, vy);
+    ctx.lineTo(ox + x + 30, vy + h);
+    ctx.lineTo(ox + x + 60, vy);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  for (const p of mine.platforms) {
+    ctx.fillStyle = p.isPlank ? PAL.yellow : PAL.magenta;
+    ctx.fillRect(ox + p.x, vy + (p.y - 220), p.w, p.h);
+  }
+
+  ctx.fillStyle = PAL.yellow;
+  for (const r of mine.ropes) {
+    ctx.fillRect(ox + r.x - 2, vy + (r.yTop - 220), 4, r.yBot - r.yTop);
+  }
+
+  ctx.fillStyle = PAL.magenta;
+  for (const rk of mine.rocks) {
+    const ry = vy + (rk.y - 220);
+    ctx.beginPath();
+    ctx.moveTo(ox + rk.x - 14, ry - 12);
+    ctx.lineTo(ox + rk.x + 14, ry - 12);
+    ctx.lineTo(ox + rk.x, ry + 16);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  for (const c of mine.codes) {
+    if (c.got) continue;
+    const cy = vy + (c.y - 220);
+    ctx.fillStyle = PAL.cyan;
+    ctx.fillRect(ox + c.x - 10, cy - 12, 20, 22);
+    ctx.fillStyle = PAL.black;
+    ctx.font = "bold 16px Courier New";
+    ctx.fillText(c.digit, ox + c.x, cy + 5);
+  }
+
+  ctx.fillStyle = PAL.white;
+  ctx.fillRect(ox + 2124, vy + (410 - 220) - 38, 12, 38);
+  ctx.fillStyle = PAL.cyan;
+  ctx.font = "11px Courier New";
+  ctx.fillText("MAY DAY", ox + 2130, vy + (410 - 220) - 44);
+
+  const by = vy + (mine.bombY - 220);
+  ctx.fillStyle = PAL.brightRed;
+  ctx.fillRect(ox + mine.bombX - 18, by - 36, 36, 36);
+  ctx.fillStyle = PAL.yellow;
+  ctx.font = "bold 11px Courier New";
+  ctx.fillText("BOMB", ox + mine.bombX, by - 14);
+
+  const bx = ox + mine.px;
+  const bondY = vy + (mine.py - 220);
+  const walkAnim = Math.abs(mine.vx) > 5 ? Math.sin(performance.now() * 0.02) * 5 : 0;
+  ctx.fillStyle = PAL.magenta;
+  ctx.beginPath(); ctx.arc(bx, bondY - 36, 6, 0, Math.PI * 2); ctx.fill();
+  ctx.fillRect(bx - 5, bondY - 30, 10, 16);
+  ctx.fillRect(bx - 5 + walkAnim * 0.5, bondY - 14, 4, 14);
+  ctx.fillRect(bx + 1 - walkAnim * 0.5, bondY - 14, 4, 14);
+
+  ctx.fillStyle = PAL.yellow;
+  ctx.textAlign = "left";
+  ctx.font = "bold 12px Courier New";
+  const gotCount = mine.codes.filter(c => c.got).length;
+  ctx.fillText(`CODES: ${gotCount}/5   LIVES: ${state.lives}`, vx + 8, vy + 18);
+
+  ctx.restore();
+}
+
+// ---------------- WIN / GAME OVER ----------------
+function updateEnd() {
+  if (state.stage === "win") {
+    if (consume("c")) downloadDossier();
+    if (consume("z")) downloadIntercept();
+  }
+  if (consume(" ") || consume("enter")) {
+    startStage("title");
+  }
+}
+
+function drawEnd(win) {
+  ctx.fillStyle = win ? PAL.brightBlue : PAL.black;
+  ctx.fillRect(0, 0, 640, 480);
+
+  ctx.fillStyle = win ? PAL.yellow : PAL.brightRed;
+  ctx.textAlign = "center";
+  ctx.font = "bold 36px Courier New";
+  ctx.fillText(win ? "MISSION ACCOMPLISHED!" : "GAME OVER", 320, 150);
+
+  ctx.fillStyle = PAL.white;
+  ctx.font = "18px Courier New";
+  ctx.fillText(
+    win ? "ZORIN'S BOMB DEFUSED. SILICON VALLEY IS SAFE!" : state.message,
+    320, 212
+  );
+
+  if (win) {
+    ctx.fillStyle = PAL.cyan;
+    ctx.fillText("WELL DONE, 007 — JAMES BOND WILL RETURN.", 320, 252);
+
+    ctx.fillStyle = PAL.brightGreen;
+    ctx.font = "bold 14px Courier New";
+    ctx.fillText("[C] MISSION CARD (.PNG)   •   [Z] ZORINWRITE FILE (.TXT)", 320, 300);
+  }
+
+  ctx.fillStyle = PAL.yellow;
+  ctx.font = "bold 16px Courier New";
+  ctx.fillText("PRESS SPACE TO RETURN TO TITLE", 320, 360);
+}
+
+// ---------------- KEEPSAKES (SNAP, REC, MISSION CARD, ZORINWRITE) ----------------
+function snapScreen() {
+  const a = document.createElement("a");
+  a.href = canvas.toDataURL("image/png");
+  a.download = `avtak85_${state.stage}.png`;
+  a.click();
+  beep(880, 0.06, "square", 0.05);
+}
+
+let recorder = null;
+let recChunks = [];
+let isRecording = false;
+
+function toggleRec() {
+  const btn = document.getElementById("recBtn");
+  if (isRecording && recorder) {
+    recorder.stop();
+    isRecording = false;
+    btn.textContent = "Rec Video";
+    btn.classList.remove("rec-on");
+    return;
+  }
+
+  if (typeof canvas.captureStream !== "function" || typeof MediaRecorder === "undefined") {
+    showMsg("VIDEO REC UNSUPPORTED HERE — USE SNAP PNG!", 2.5);
+    return;
+  }
+
+  try {
+    const candidates = ["video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm", "video/mp4"];
+    const mime = candidates.find(m => MediaRecorder.isTypeSupported(m)) || "";
+    const stream = canvas.captureStream(30);
+    recorder = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream);
+    recChunks = [];
+
+    recorder.ondataavailable = (e) => {
+      if (e.data && e.data.size > 0) recChunks.push(e.data);
+    };
+    recorder.onstop = () => {
+      const type = recorder.mimeType || "video/webm";
+      const ext = type.includes("mp4") ? "mp4" : "webm";
+      const blob = new Blob(recChunks, { type });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `avtak85_clip.${ext}`;
+      a.click();
+      URL.revokeObjectURL(a.href);
+      showMsg("VIDEO CLIP SAVED!", 2);
+    };
+
+    recorder.start();
+    isRecording = true;
+    btn.textContent = "Stop Rec ●";
+    btn.classList.add("rec-on");
+    showMsg("RECORDING CANVAS... CLICK STOP REC WHEN DONE", 2);
+  } catch {
+    showMsg("COULD NOT START VIDEO REC — USE SNAP PNG!", 2.5);
+  }
+}
+
+function downloadDossier() {
+  const c = document.createElement("canvas");
+  c.width = 640;
+  c.height = 380;
+  const g = c.getContext("2d");
+
+  g.fillStyle = PAL.brightBlue;
+  g.fillRect(0, 0, 640, 380);
+  g.fillStyle = PAL.black;
+  g.fillRect(22, 22, 596, 336);
+  g.strokeStyle = PAL.yellow;
+  g.lineWidth = 4;
+  g.strokeRect(22, 22, 596, 336);
+
+  g.fillStyle = PAL.yellow;
+  g.fillRect(42, 42, 120, 82);
+  g.fillStyle = PAL.brightRed;
+  g.textAlign = "center";
+  g.font = "bold 34px Courier New";
+  g.fillText("007", 102, 78);
+  g.font = "bold 16px Courier New";
+  g.fillText("AVTAK '85", 102, 108);
+
+  g.textAlign = "left";
+  g.fillStyle = PAL.cyan;
+  g.font = "bold 20px Courier New";
+  g.fillText("MI6 // MISSION DEBRIEF", 184, 68);
+  g.fillStyle = PAL.brightGreen;
+  g.font = "bold 15px Courier New";
+  g.fillText("OPERATION: SILICON VALLEY MINE", 184, 96);
+  g.fillStyle = PAL.white;
+  g.font = "13px Courier New";
+  g.fillText("DEPLOYED ON INKREALM • SPECTRUM EDITION", 184, 118);
+
+  g.fillStyle = PAL.magenta;
+  g.fillRect(42, 144, 556, 3);
+
+  const mins = String(Math.floor(mine.timeLeft / 60)).padStart(2, "0");
+  const secs = String(Math.floor(mine.timeLeft % 60)).padStart(2, "0");
+  const rows = [
+    ["MISSION STATUS:", "BOMB DEFUSED — VALLEY SAVED"],
+    ["CLOCK REMAINING:", `${mins}:${secs} / 60:00`],
+    ["LIVES REMAINING:", `${state.lives} / 3`],
+    ["GEIGER COUNTER:", state.hasGeiger ? "RECOVERED IN CITY HALL" : "SKIPPED"],
+    ["PASSCODE LOGGED:", state.missionCode],
+    ["DATE CLEARED:", new Date().toLocaleDateString()]
+  ];
+
+  g.font = "bold 16px Courier New";
+  rows.forEach(([label, val], i) => {
+    const y = 182 + i * 26;
+    g.fillStyle = PAL.yellow;
+    g.fillText(label, 48, y);
+    g.fillStyle = PAL.white;
+    g.fillText(val, 260, y);
+  });
+
+  g.fillStyle = PAL.brightRed;
+  g.fillRect(435, 300, 150, 34);
+  g.fillStyle = PAL.yellow;
+  g.textAlign = "center";
+  g.font = "bold 14px Courier New";
+  g.fillText("EYES ONLY", 510, 322);
+
+  const a = document.createElement("a");
+  a.href = c.toDataURL("image/png");
+  a.download = "avtak85_mission_card.png";
+  a.click();
+  beep(740, 0.08, "square", 0.05);
+}
+
+function downloadIntercept() {
+  const mins = String(Math.floor(mine.timeLeft / 60)).padStart(2, "0");
+  const secs = String(Math.floor(mine.timeLeft % 60)).padStart(2, "0");
+  const text =
+`ZORIN INDUSTRIES // ENCRYPTED MINE TELEMETRY INTERCEPT
+SOURCE: SILICON VALLEY SHAFT 4  |  CLEARANCE: 007
+====================================================================
+
+[ALERT] DETONATOR SEQUENCE ABORTED BY AGENT 007
+REMAINING COUNTDOWN : ${mins}:${secs}
+BOMB DISARM CODE    : 00785
+GEIGER TELEMETRY    : ${state.hasGeiger ? "ACTIVE (CITY HALL UNIT)" : "OFFLINE"}
+FINAL TAPE PASSCODE : ${state.missionCode}
+
+NOTE FOR AGENT:
+Drop this file onto ZorinWrite (Philips P3100 Terminal) on Inkrealm
+to archive or print your mission dossier on Zorin Industries letterhead.
+
+"My name is Bond... James Bond."`;
+
+  const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "INTERCEPT_007.TXT";
+  a.click();
+  URL.revokeObjectURL(a.href);
+  beep(920, 0.08, "square", 0.05);
+}
+
+// ---------------- STAGE MANAGER & LOOP ----------------
+function startStage(name) {
+  state.stage = name;
+  document.getElementById("dossierBtn").style.display = "none";
+  document.getElementById("interceptBtn").style.display = "none";
+  updateStageButtons(name);
+
+  if (name === "intro") initIntro();
+  else if (name === "title") initTitle();
+  else if (name === "paris") initParis();
+  else if (name === "cityhall") initCityHall();
+  else if (name === "mine") initMine();
+}
+
+function jumpStage(name) {
+  if (state.lives <= 0 || state.stage === "gameover" || state.stage === "win") {
+    state.lives = 3;
+  }
+  if (name === "mine") state.hasGeiger = true;
+  startStage(name);
+}
+
+function restartCurrent() {
+  if (state.lives <= 0) state.lives = 3;
+  if (["paris","cityhall","mine","intro"].includes(state.stage)) {
+    startStage(state.stage);
+  } else {
+    startStage("title");
+  }
+}
+
+let lastTime = performance.now();
+function loop(now) {
+  const dt = Math.min(0.05, (now - lastTime) / 1000);
+  lastTime = now;
+
+  if (state.msgTimer > 0) state.msgTimer -= dt;
+
+  if (state.stage === "intro") { updateIntro(dt); drawIntro(); }
+  else if (state.stage === "title") { updateTitle(); drawTitle(); }
+  else if (state.stage === "paris") { updateParis(dt); drawParis(); }
+  else if (state.stage === "cityhall") { updateCityHall(dt); drawCityHall(); }
+  else if (state.stage === "mine") { updateMine(dt); drawMine(); }
+  else if (state.stage === "win") { updateEnd(); drawEnd(true); }
+  else if (state.stage === "gameover") { updateEnd(); drawEnd(false); }
+
+  if (state.msgTimer > 0 && state.message) {
+    ctx.fillStyle = "rgba(0,0,0,0.85)";
+    ctx.fillRect(70, 434, 500, 30);
+    ctx.strokeStyle = PAL.yellow;
+    ctx.lineWidth = 2;
+    ctx.strokeRect(70, 434, 500, 30);
+    ctx.fillStyle = PAL.yellow;
+    ctx.font = "bold 14px Courier New";
+    ctx.textAlign = "center";
+    ctx.fillText(state.message, 320, 454);
+  }
+
+  clearJustPressed();
+  requestAnimationFrame(loop);
+}
+
+startStage("intro");
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
