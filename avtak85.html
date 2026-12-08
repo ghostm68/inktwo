@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
 <title>AVTAK '85 — 007 Spectrum Edition</title>
 <link id="favicon" rel="icon" type="image/svg+xml" href="" />
 <style>
@@ -23,12 +23,13 @@
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    padding: 16px;
+    padding: 12px;
     user-select: none;
+    -webkit-user-select: none;
   }
   .frame {
     background: var(--panel);
-    padding: 12px;
+    padding: 10px;
     border: 3px solid #3a3a4a;
     border-radius: 6px;
     box-shadow: 0 14px 40px rgba(0, 0, 0, 0.7);
@@ -42,7 +43,92 @@
     background: #0000ff;
     image-rendering: pixelated;
     border: 2px solid #000;
+    touch-action: manipulation;
   }
+
+  /* ---------------- MOBILE TOUCH CONTROLLER ---------------- */
+  .touch-pad {
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 10px;
+    padding: 10px 12px;
+    background: #101018;
+    border: 2px solid #2f2f45;
+    border-radius: 6px;
+    touch-action: none;
+  }
+  .touch-pad.force-show { display: flex; }
+  @media (hover: none) and (pointer: coarse) {
+    .touch-pad:not(.force-hide) { display: flex; }
+  }
+
+  .dpad {
+    display: grid;
+    grid-template-columns: repeat(3, 48px);
+    grid-template-rows: repeat(2, 44px);
+    gap: 5px;
+  }
+  .pad-btn {
+    background: #26263a;
+    color: #fff;
+    border: 2px solid #5a5a7a;
+    border-bottom-width: 4px;
+    border-radius: 4px;
+    font-family: inherit;
+    font-weight: bold;
+    font-size: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    touch-action: none;
+    padding: 0;
+  }
+  .pad-btn.pressed,
+  .pad-btn:active {
+    background: #0000ff;
+    border-color: #ffff00;
+    color: #ffff00;
+    transform: translateY(2px);
+    border-bottom-width: 2px;
+  }
+  .dpad-up { grid-column: 2; grid-row: 1; }
+  .dpad-left { grid-column: 1; grid-row: 2; }
+  .dpad-down { grid-column: 2; grid-row: 2; }
+  .dpad-right { grid-column: 3; grid-row: 2; }
+
+  .action-cluster {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    align-items: stretch;
+    min-width: 118px;
+  }
+  .pad-tool {
+    height: 36px;
+    font-size: 11px;
+    background: #1e2a38;
+    border-color: #00ffff;
+    color: #00ffff;
+    padding: 0 8px;
+  }
+  .pad-fire {
+    height: 52px;
+    font-size: 14px;
+    background: #b80000;
+    border-color: #ffff00;
+    color: #ffff00;
+    letter-spacing: 1px;
+  }
+  .pad-fire.pressed,
+  .pad-fire:active {
+    background: #ff0000;
+    color: #fff;
+  }
+
+  /* ---------------- TOOLBAR ---------------- */
   .bar {
     display: flex;
     flex-wrap: wrap;
@@ -65,6 +151,7 @@
     color: #fff;
     border: 2px solid #555570;
     cursor: pointer;
+    touch-action: manipulation;
   }
   button:hover { background: #3e3e58; border-color: var(--accent); }
   button.active { background: #aa0000; border-color: var(--accent); color: #ffff00; }
@@ -81,11 +168,38 @@
     border: 1px solid #2d2d3a;
   }
   .help strong { color: #ffff00; }
+
+  @media (max-width: 480px) {
+    body { padding: 6px; }
+    .frame { padding: 8px; }
+    .dpad {
+      grid-template-columns: repeat(3, 44px);
+      grid-template-rows: repeat(2, 40px);
+    }
+    .action-cluster { min-width: 104px; }
+    button { font-size: 11px; padding: 5px 8px; }
+    .help { font-size: 11px; }
+  }
 </style>
 </head>
 <body>
 <div class="frame">
   <canvas id="game" width="640" height="480"></canvas>
+
+  <!-- ON-SCREEN TOUCH CONTROLLER -->
+  <div class="touch-pad" id="touchPad">
+    <div class="dpad">
+      <button class="pad-btn dpad-up" id="btnUp" aria-label="Up or Jump">▲</button>
+      <button class="pad-btn dpad-left" id="btnLeft" aria-label="Left">◄</button>
+      <button class="pad-btn dpad-down" id="btnDown" aria-label="Down">▼</button>
+      <button class="pad-btn dpad-right" id="btnRight" aria-label="Right">►</button>
+    </div>
+    <div class="action-cluster">
+      <button class="pad-btn pad-tool" id="btnTool">TOOL: AUTO</button>
+      <button class="pad-btn pad-fire" id="btnAction">ACTION</button>
+    </div>
+  </div>
+
   <div class="bar">
     <div class="btns" id="stageBtns">
       <button data-stage="intro" onclick="jumpStage('intro')">Intro</button>
@@ -94,6 +208,7 @@
       <button data-stage="mine" onclick="jumpStage('mine')">3: The Mine</button>
     </div>
     <div class="btns">
+      <button id="touchBtn" onclick="toggleTouchPad()">Pad: AUTO</button>
       <button id="muteBtn" onclick="toggleMute()">Sound: ON</button>
       <button onclick="restartCurrent()">Restart</button>
       <button onclick="snapScreen()">Snap PNG</button>
@@ -103,12 +218,11 @@
     </div>
   </div>
   <div class="help" id="helpText">
-    <strong>Controls:</strong> Arrow Keys or WASD to move/jump/climb • <strong>SPACE</strong> to shoot / use active tool • <strong>1 / 2 / 3</strong> or <strong>Q / E</strong> to switch tools in Part 3 (Mine).
+    <strong>Controls:</strong> Arrow Keys, WASD, or D-Pad to move/jump/climb • <strong>SPACE / ACTION</strong> to shoot or use tool • <strong>1 / 2 / 3</strong> or <strong>TOOL</strong> to switch tools in Part 3 (Mine).
   </div>
 </div>
 
 <script>
-// Spectrum 007 Badge Favicon
 const FAV_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
   <rect width="64" height="64" fill="#0000ff"/>
   <rect x="6" y="6" width="52" height="52" fill="#ffff00"/>
@@ -121,7 +235,6 @@ const canvas = document.getElementById("game");
 const ctx = canvas.getContext("2d");
 const helpEl = document.getElementById("helpText");
 
-// Authentic ZX Spectrum palette
 const PAL = {
   black: "#000000",
   blue: "#0000D7",
@@ -169,7 +282,7 @@ function toggleMute() {
   document.getElementById("muteBtn").textContent = muted ? "Sound: OFF" : "Sound: ON";
 }
 
-// ---------------- INPUT ----------------
+// ---------------- INPUT (KEYBOARD + TOUCH PAD + CANVAS TAP) ----------------
 const keys = {};
 const justPressed = {};
 window.addEventListener("keydown", (e) => {
@@ -192,9 +305,90 @@ function clearJustPressed() {
   for (const k in justPressed) justPressed[k] = false;
 }
 
+const touchBindings = [
+  ["btnUp", "arrowup"],
+  ["btnDown", "arrowdown"],
+  ["btnLeft", "arrowleft"],
+  ["btnRight", "arrowright"],
+  ["btnAction", " "],
+  ["btnTool", "e"]
+];
+function clearAllTouch() {
+  for (const [id, k] of touchBindings) {
+    keys[k] = false;
+    const el = document.getElementById(id);
+    if (el) el.classList.remove("pressed");
+  }
+}
+for (const [id, keyName] of touchBindings) {
+  const btn = document.getElementById(id);
+  const press = (e) => {
+    e.preventDefault();
+    ensureAudio();
+    if (!keys[keyName]) justPressed[keyName] = true;
+    keys[keyName] = true;
+    btn.classList.add("pressed");
+  };
+  const release = (e) => {
+    if (e) e.preventDefault();
+    keys[keyName] = false;
+    btn.classList.remove("pressed");
+  };
+  btn.addEventListener("pointerdown", press);
+  btn.addEventListener("pointerup", release);
+  btn.addEventListener("pointercancel", release);
+  btn.addEventListener("pointerleave", release);
+}
+window.addEventListener("blur", clearAllTouch);
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) clearAllTouch();
+});
+
+// Touch Pad Visibility Toggle
+const touchPadEl = document.getElementById("touchPad");
+const touchBtnEl = document.getElementById("touchBtn");
+const isCoarse = window.matchMedia("(hover: none) and (pointer: coarse)").matches;
+let padState = isCoarse ? "on" : "off";
+
+function applyPadVisibility() {
+  touchPadEl.classList.toggle("force-show", padState === "on");
+  touchPadEl.classList.toggle("force-hide", padState === "off");
+  touchBtnEl.textContent = padState === "on" ? "Pad: ON" : "Pad: OFF";
+}
+function toggleTouchPad() {
+  padState = padState === "on" ? "off" : "on";
+  applyPadVisibility();
+}
+applyPadVisibility();
+
+// Canvas tap: advance screens & tap HUD tool slots in Part 3
+canvas.addEventListener("pointerdown", (e) => {
+  ensureAudio();
+  const rect = canvas.getBoundingClientRect();
+  const cx = ((e.clientX - rect.left) / rect.width) * 640;
+  const cy = ((e.clientY - rect.top) / rect.height) * 480;
+
+  if (["intro", "title", "win", "gameover"].includes(state.stage)) {
+    justPressed[" "] = true;
+    return;
+  }
+
+  if (state.stage === "mine" && cy >= 98 && cy <= 142) {
+    for (let i = 0; i < 3; i++) {
+      const sx = 238 + i * 58;
+      if (cx >= sx && cx <= sx + 46) {
+        mine.tool = i;
+        syncTouchToolLabel();
+        beep(660, 0.04, "square", 0.04);
+        return;
+      }
+    }
+  }
+});
+
 // ---------------- GLOBAL MISSION STATE ----------------
 const state = {
-  stage: "intro", // intro, title, paris, cityhall, mine, win, gameover
+  stage: "intro",
   hasGeiger: true,
   missionCode: "00785",
   lives: 3,
@@ -213,13 +407,33 @@ function updateStageButtons(name) {
   });
 }
 
+function syncTouchToolLabel() {
+  const btn = document.getElementById("btnTool");
+  const act = document.getElementById("btnAction");
+  if (state.stage === "mine") {
+    const names = ["TOOL: AUTO", "TOOL: ROPE", "TOOL: PLANK"];
+    btn.textContent = names[mine.tool];
+    btn.style.visibility = "visible";
+    act.textContent = mine.tool === 1 ? "FIRE ROPE" : (mine.tool === 2 ? "LAY PLANK" : "USE TOOL");
+  } else if (state.stage === "paris") {
+    btn.style.visibility = "hidden";
+    act.textContent = "SHOOT";
+  } else if (state.stage === "cityhall") {
+    btn.style.visibility = "hidden";
+    act.textContent = "DOUSE";
+  } else {
+    btn.style.visibility = "hidden";
+    act.textContent = "START";
+  }
+}
+
 // ---------------- STAGE 0: GUNBARREL INTRO ----------------
 const intro = { t: 0, shot: false };
 
 function initIntro() {
   intro.t = 0;
   intro.shot = false;
-  helpEl.innerHTML = "<strong>Intro:</strong> Press <strong>SPACE</strong> at any time to start mission.";
+  helpEl.innerHTML = "<strong>Intro:</strong> Press <strong>SPACE</strong> or tap screen to start mission.";
 }
 
 function updateIntro(dt) {
@@ -276,12 +490,12 @@ function drawIntro() {
   ctx.fillText("AVTAK '85 — INKREALM EDITION", 320, 420);
   ctx.fillStyle = PAL.white;
   ctx.font = "14px Courier New";
-  ctx.fillText("PRESS SPACE TO CONTINUE", 320, 448);
+  ctx.fillText("PRESS SPACE OR TAP TO CONTINUE", 320, 448);
 }
 
 // ---------------- TITLE SCREEN ----------------
 function initTitle() {
-  helpEl.innerHTML = "<strong>Mission Briefing:</strong> Press <strong>SPACE</strong> to start Part 1 (Paris Chase), or use the stage buttons above.";
+  helpEl.innerHTML = "<strong>Mission Briefing:</strong> Press <strong>SPACE / ACTION</strong> or tap screen to start Part 1 (Paris Chase), or pick a stage below.";
 }
 function updateTitle() {
   if (consume(" ") || consume("enter")) {
@@ -325,8 +539,8 @@ function drawTitle() {
   ctx.fillText("PART 3: THE MINE - Collect 5 codes & stop bomb!", 320, 358);
 
   ctx.fillStyle = PAL.yellow;
-  ctx.font = "bold 18px Courier New";
-  ctx.fillText("PRESS SPACE TO ACCEPT MISSION", 320, 404);
+  ctx.font = "bold 17px Courier New";
+  ctx.fillText("PRESS SPACE OR TAP TO ACCEPT MISSION", 320, 404);
 }
 
 // ---------------- STAGE 1: PARIS CHASE ----------------
@@ -367,7 +581,7 @@ function initParis() {
     { x: 8.5, y: 3.5, alive: true },
     { x: 5.5, y: 6.5, alive: true }
   ];
-  helpEl.innerHTML = "<strong>Part 1 (Paris):</strong> Drive your taxi with <strong>Arrows/WASD</strong> to the blinking <strong>MD</strong> drop zone before May Day's altitude hits 0m. Press <strong>SPACE</strong> to shoot roadblocks!";
+  helpEl.innerHTML = "<strong>Part 1 (Paris):</strong> Steer taxi with <strong>Arrows / WASD / D-Pad</strong> to the blinking <strong>MD</strong> drop zone before May Day lands. Press <strong>SPACE / SHOOT</strong> for roadblocks!";
 }
 
 function isRoad(x, y) {
@@ -406,7 +620,7 @@ function updateParis(dt) {
       } else if (paris.flash <= 0) {
         paris.flash = 0.4;
         beep(110, 0.1, "sawtooth", 0.08);
-        showMsg("ROADBLOCK AHEAD! PRESS SPACE TO SHOOT!", 1.5);
+        showMsg("ROADBLOCK AHEAD! SHOOT TO CLEAR!", 1.5);
       }
     }
   }
@@ -441,6 +655,7 @@ function updateParis(dt) {
     beep(100, 0.3, "sawtooth", 0.1);
     state.stage = "gameover";
     state.message = "MAY DAY ESCAPED IN PARIS!";
+    syncTouchToolLabel();
   }
 }
 
@@ -553,7 +768,7 @@ function drawParis() {
   ctx.fillStyle = PAL.yellow; ctx.fillRect(400, 256, 12, 12);
   ctx.fillStyle = PAL.white; ctx.fillText("007 TAXI", 420, 267);
   ctx.fillStyle = PAL.brightRed; ctx.fillRect(400, 280, 12, 12);
-  ctx.fillStyle = PAL.white; ctx.fillText("ROADBLOCK (SPACE)", 420, 291);
+  ctx.fillStyle = PAL.white; ctx.fillText("ROADBLOCK (SHOOT)", 420, 291);
   ctx.fillStyle = PAL.brightGreen; ctx.fillRect(400, 304, 12, 12);
   ctx.fillStyle = PAL.white; ctx.fillText("MAY DAY LANDING", 420, 315);
 }
@@ -588,7 +803,7 @@ function initCityHall() {
     { x: 260, y: 280, alive: true },
     { x: 380, y: 180, alive: true }
   ];
-  helpEl.innerHTML = "<strong>Part 2 (City Hall):</strong> Move with <strong>Arrows/WASD</strong> (Up/Down on stairs). Grab the <strong>BUCKET</strong> to douse fires (<strong>SPACE</strong>), get the <strong>KEY</strong> & <strong>GEIGER COUNTER</strong>, rescue <strong>STACEY</strong> on Floor 3, and reach the <strong>EXIT</strong>!";
+  helpEl.innerHTML = "<strong>Part 2 (City Hall):</strong> Move with <strong>Arrows / WASD / D-Pad</strong> (Up/Down on stairs). Grab the <strong>BUCKET</strong> to douse fires (<strong>SPACE / DOUSE</strong>), grab <strong>KEY</strong> & <strong>GEIGER</strong>, rescue <strong>STACEY</strong> on Floor 3, and reach <strong>EXIT</strong>!";
 }
 
 function updateCityHall(dt) {
@@ -611,7 +826,7 @@ function updateCityHall(dt) {
   }
 
   if (!hall.hasBucket && Math.hypot(hall.px - 200, hall.py - 380) < 28) {
-    hall.hasBucket = true; beep(600, 0.1); showMsg("GOT WATER BUCKET! PRESS SPACE NEAR FIRE!");
+    hall.hasBucket = true; beep(600, 0.1); showMsg("GOT WATER BUCKET! PRESS SPACE/DOUSE NEAR FIRE!");
   }
   if (!hall.geigerPicked && Math.hypot(hall.px - 420, hall.py - 280) < 28) {
     hall.geigerPicked = true; state.hasGeiger = true; beep(760, 0.12); showMsg("GOT GEIGER COUNTER FOR THE MINE!");
@@ -638,10 +853,11 @@ function updateCityHall(dt) {
       hall.hp--;
       hall.invuln = 1.1;
       beep(120, 0.2, "sawtooth", 0.1);
-      showMsg("BURNED! USE THE BUCKET (SPACE)!", 1.5);
+      showMsg("BURNED! USE THE BUCKET (DOUSE)!", 1.5);
       if (hall.hp <= 0) {
         state.stage = "gameover";
         state.message = "TRAPPED IN BURNING CITY HALL!";
+        syncTouchToolLabel();
         return;
       }
     }
@@ -818,7 +1034,8 @@ function initMine() {
     { x: 2020, y: 292, digit: "5", got: false }
   ];
 
-  helpEl.innerHTML = "<strong>Part 3 (Silicon Valley Mine):</strong> Arrows/WASD to run/jump/climb • <strong>1</strong> (Grapnel) + <strong>SPACE</strong> shoots climbable ropes • <strong>2</strong> (Plank) + <strong>SPACE</strong> bridges pits • Collect all <strong>5 CODE DIGITS</strong> & reach Zorin's Bomb!";
+  syncTouchToolLabel();
+  helpEl.innerHTML = "<strong>Part 3 (Silicon Valley Mine):</strong> D-Pad/Arrows to run, jump & climb • Tap <strong>TOOL</strong> (or HUD icons / 1-3) to switch <strong>ROPE</strong> & <strong>PLANK</strong>, then hit <strong>USE / SPACE</strong> • Collect all <strong>5 CODES</strong> & reach Zorin's Bomb!";
 }
 
 function updateMine(dt) {
@@ -826,14 +1043,17 @@ function updateMine(dt) {
   if (mine.timeLeft <= 0) {
     state.stage = "gameover";
     state.message = "SILICON VALLEY DESTROYED BY ZORIN'S BOMB!";
+    syncTouchToolLabel();
     return;
   }
 
-  if (consume("1")) mine.tool = 1;
-  if (consume("2")) mine.tool = 2;
-  if (consume("3") || consume("escape")) mine.tool = 0;
-  if (consume("q")) mine.tool = (mine.tool + 2) % 3;
-  if (consume("e") || consume("tab")) mine.tool = (mine.tool + 1) % 3;
+  let toolChanged = false;
+  if (consume("1")) { mine.tool = 1; toolChanged = true; }
+  if (consume("2")) { mine.tool = 2; toolChanged = true; }
+  if (consume("3") || consume("escape")) { mine.tool = 0; toolChanged = true; }
+  if (consume("q")) { mine.tool = (mine.tool + 2) % 3; toolChanged = true; }
+  if (consume("e") || consume("tab")) { mine.tool = (mine.tool + 1) % 3; toolChanged = true; }
+  if (toolChanged) syncTouchToolLabel();
 
   let moveX = 0;
   if (keys["arrowleft"] || keys["a"]) { moveX = -1; mine.facing = -1; }
@@ -887,6 +1107,7 @@ function updateMine(dt) {
     if (state.lives <= 0) {
       state.stage = "gameover";
       state.message = "007 FELL INTO A MINE SHAFT!";
+      syncTouchToolLabel();
       return;
     }
     mine.px = mine.safeX;
@@ -923,6 +1144,7 @@ function updateMine(dt) {
         if (state.lives <= 0) {
           state.stage = "gameover";
           state.message = "CRUSHED BY FALLING ROCKS!";
+          syncTouchToolLabel();
           return;
         }
         showMsg(`HIT BY ROCKFALL! LIVES: ${state.lives}`, 1.8);
@@ -953,6 +1175,7 @@ function updateMine(dt) {
     if (count >= 5) {
       beep(523, 0.12); setTimeout(() => beep(659, 0.12), 120); setTimeout(() => beep(784, 0.12), 240); setTimeout(() => beep(1046, 0.35), 360);
       state.stage = "win";
+      syncTouchToolLabel();
       document.getElementById("dossierBtn").style.display = "inline-block";
       document.getElementById("interceptBtn").style.display = "inline-block";
     } else {
@@ -978,7 +1201,6 @@ function drawMine() {
   ctx.fillStyle = PAL.brightBlue;
   ctx.fillRect(0, 0, 640, 480);
 
-  // Top-left Yellow 007 Logo Box
   ctx.fillStyle = PAL.yellow;
   ctx.fillRect(20, 20, 140, 160);
   ctx.fillStyle = PAL.brightRed;
@@ -998,7 +1220,6 @@ function drawMine() {
   ctx.fillText("A KILL", 90, 154);
   ctx.fillRect(22, 162, 136, 2);
 
-  // Top-center Red Timer Box
   ctx.fillStyle = PAL.brightRed;
   ctx.fillRect(180, 20, 280, 40);
   const mins = Math.floor(mine.timeLeft / 60);
@@ -1009,7 +1230,6 @@ function drawMine() {
   ctx.font = "bold 22px Courier New";
   ctx.fillText(`${pad(mins)} : ${pad(secs)} : ${pad(cs)}`, 320, 48);
 
-  // Item Slider Box
   ctx.fillStyle = PAL.brightRed;
   ctx.fillRect(220, 80, 200, 18);
   ctx.fillStyle = PAL.yellow;
@@ -1028,7 +1248,6 @@ function drawMine() {
     ctx.fillText(slots[i], sx + 23, 122);
   }
 
-  // Action Text Box
   ctx.fillStyle = PAL.brightRed;
   ctx.fillRect(220, 160, 200, 18);
   ctx.fillStyle = PAL.yellow;
@@ -1039,7 +1258,6 @@ function drawMine() {
   ctx.font = "bold 16px Courier New";
   ctx.fillText(mine.tools[mine.tool], 320, 195);
 
-  // Top-right Cyan Geiger Counter Box
   ctx.fillStyle = PAL.cyan;
   ctx.fillRect(480, 20, 140, 160);
   ctx.fillStyle = PAL.brightBlue;
@@ -1062,7 +1280,6 @@ function drawMine() {
   ctx.fillText("GEIGER", 550, 142);
   ctx.fillText("COUNTER", 550, 162);
 
-  // Bottom Mine Viewport
   const vx = 20, vy = 220, vw = 600, vh = 240;
   ctx.save();
   ctx.beginPath();
@@ -1180,15 +1397,15 @@ function drawEnd(win) {
 
     ctx.fillStyle = PAL.brightGreen;
     ctx.font = "bold 14px Courier New";
-    ctx.fillText("[C] MISSION CARD (.PNG)   •   [Z] ZORINWRITE FILE (.TXT)", 320, 300);
+    ctx.fillText("TAP BUTTONS BELOW FOR MISSION CARD & ZORINWRITE FILE", 320, 300);
   }
 
   ctx.fillStyle = PAL.yellow;
   ctx.font = "bold 16px Courier New";
-  ctx.fillText("PRESS SPACE TO RETURN TO TITLE", 320, 360);
+  ctx.fillText("PRESS SPACE OR TAP TO RETURN TO TITLE", 320, 360);
 }
 
-// ---------------- KEEPSAKES (SNAP, REC, MISSION CARD, ZORINWRITE) ----------------
+// ---------------- KEEPSAKES ----------------
 function snapScreen() {
   const a = document.createElement("a");
   a.href = canvas.toDataURL("image/png");
@@ -1351,6 +1568,7 @@ to archive or print your mission dossier on Zorin Industries letterhead.
 // ---------------- STAGE MANAGER & LOOP ----------------
 function startStage(name) {
   state.stage = name;
+  clearAllTouch();
   document.getElementById("dossierBtn").style.display = "none";
   document.getElementById("interceptBtn").style.display = "none";
   updateStageButtons(name);
@@ -1360,6 +1578,8 @@ function startStage(name) {
   else if (name === "paris") initParis();
   else if (name === "cityhall") initCityHall();
   else if (name === "mine") initMine();
+
+  syncTouchToolLabel();
 }
 
 function jumpStage(name) {
