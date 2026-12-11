@@ -2928,24 +2928,38 @@
     }
   };
 
- document.getElementById('btn-typecast').onclick = async () => {
-    const raw = getCleanExportClone().innerText.trim();
+document.getElementById('btn-typecast').onclick = () => {
+    const clean = getCleanExportClone();
+    const blocks = clean.querySelectorAll('p, h1, h2, blockquote, li, .fold-row');
+    const raw = blocks.length
+      ? Array.from(blocks)
+          .map(el => (el.textContent || '').replace(/\s+/g, ' ').trim())
+          .filter(Boolean)
+          .join('\n')
+      : (clean.textContent || '').trim();
+
     const script = raw
       .replace(/([.!?—])\s+/g, '$1\n')
       .replace(/\n{2,}/g, '\n')
       .trim();
-    try { await navigator.clipboard.writeText(script); } catch {}
-
-    const btn = document.getElementById('btn-typecast');
-    btn.textContent = 'COPIED → OPENING ↗';
-    setTimeout(() => btn.textContent = 'TO TYPECAST ↗', 2200);
 
     let url = 'https://wordstar.nexus/typecast';
     if (script) {
       const encoded = encodeURIComponent(script);
       url += encoded.length <= 24000 ? `#script=${encoded}` : '#clipboard=1';
     }
+
+    // Open synchronously on the click gesture so Safari/iOS won't block it
     window.open(url, '_blank', 'noopener');
+
+    // Clipboard backup runs in parallel
+    if (navigator.clipboard && script) {
+      navigator.clipboard.writeText(script).catch(() => {});
+    }
+
+    const btn = document.getElementById('btn-typecast');
+    btn.textContent = 'COPIED → OPENING ↗';
+    setTimeout(() => btn.textContent = 'TO TYPECAST ↗', 2200);
   };
   // ── DRAGGABLE FOOTER SPLITTER ────────────────────────────────
   const splitter = document.getElementById('footer-splitter');
