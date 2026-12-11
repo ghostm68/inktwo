@@ -36,6 +36,7 @@
     --grid-ruler: rgba(27, 25, 22, 0.14);
     --clip-head-bg: rgba(27, 25, 22, 0.07);
     --clip-text: #1E1C18;
+    --clip-hatch: rgba(27, 25, 22, 0.09);
     --sel-ring: #1B1916;
     --quote-bg: rgba(27, 25, 22, 0.04);
     --scan-glow: rgba(26, 98, 130, 0.16);
@@ -76,6 +77,7 @@
     --grid-ruler: rgba(255, 255, 255, 0.09);
     --clip-head-bg: rgba(0, 0, 0, 0.42);
     --clip-text: rgba(235, 239, 245, 0.9);
+    --clip-hatch: rgba(0, 0, 0, 0.35);
     --sel-ring: #FFFFFF;
     --quote-bg: rgba(255, 255, 255, 0.03);
     --scan-glow: rgba(74, 184, 222, 0.2);
@@ -109,6 +111,7 @@
     --grid-ruler: rgba(56, 232, 120, 0.14);
     --clip-head-bg: rgba(0, 0, 0, 0.5);
     --clip-text: #8EFFB2;
+    --clip-hatch: rgba(0, 0, 0, 0.42);
     --sel-ring: #9BFFB8;
     --quote-bg: rgba(56, 232, 120, 0.05);
     --scan-glow: rgba(87, 255, 210, 0.22);
@@ -508,7 +511,7 @@
     flex-direction: column;
     cursor: grab;
     touch-action: none;
-    transition: box-shadow 0.1s;
+    transition: box-shadow 0.1s, opacity 0.12s;
     min-width: calc(var(--bar-px) * 1.5);
   }
   .clip:active { cursor: grabbing; }
@@ -518,6 +521,16 @@
   }
   .clip.playing {
     box-shadow: 0 0 0 2px var(--accent-cyan), 0 0 10px var(--scan-glow);
+  }
+  .clip.clip-muted {
+    opacity: 0.48;
+    background-image: repeating-linear-gradient(
+      -45deg,
+      transparent,
+      transparent 6px,
+      var(--clip-hatch) 6px,
+      var(--clip-hatch) 12px
+    ) !important;
   }
   .clip-cap { height: 3px; width: 100%; flex-shrink: 0; }
   .clip-head {
@@ -532,23 +545,32 @@
     gap: 4px;
     flex-shrink: 0;
   }
-  .clip-head-right { display: flex; align-items: center; gap: 4px; }
+  .clip-head-right { display: flex; align-items: center; gap: 3px; }
   .clip-head-meta {
     color: var(--text-dim);
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
+    margin-right: 1px;
   }
-  .clip-edit-btn {
+  .clip-edit-btn, .clip-mute-btn {
     background: var(--bg-raised);
     border: 1px solid var(--border-etch);
     color: var(--text-main);
-    font-size: 9px;
+    font-family: var(--font-ui);
+    font-size: 8.5px;
+    font-weight: 700;
     line-height: 1;
-    padding: 1px 4px;
+    padding: 2px 4px;
     border-radius: 2px;
     cursor: pointer;
   }
   .clip-edit-btn:hover { border-color: var(--accent-amber); color: var(--accent-amber); }
+  .clip-mute-btn:hover { border-color: var(--accent-oxide); color: var(--accent-oxide); }
+  .clip-mute-btn.cm-on {
+    background: var(--m-bg);
+    border-color: var(--accent-oxide);
+    color: var(--m-fg);
+  }
   .clip-preview {
     padding: 4px 6px;
     font-size: 10.5px;
@@ -671,7 +693,7 @@
 
   /* ── BOTTOM FOOTER (MASTER MIX + EXPORT PLATEN) ─────────────── */
   #export-footer {
-    height: 270px;
+    height: 280px;
     min-height: 130px;
     max-height: 75dvh;
     display: flex;
@@ -687,7 +709,7 @@
     padding: 8px 10px;
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: 7px;
     overflow-y: auto;
   }
   .master-head {
@@ -738,6 +760,40 @@
   }
   .seg-row { display: flex; gap: 2px; }
   .seg-row button { flex: 1; justify-content: center; }
+
+  /* Third Mind Seed Stepper + Lock */
+  .seed-row {
+    display: none;
+    align-items: center;
+    gap: 3px;
+    margin-top: 4px;
+    background: var(--bg-inset);
+    border: 1px solid var(--border-etch);
+    border-radius: 2px;
+    padding: 3px 4px;
+  }
+  .seed-row.visible { display: flex; }
+  .seed-lbl {
+    font-size: 9px;
+    color: var(--text-dim);
+    font-weight: 700;
+    margin-right: 2px;
+  }
+  .seed-input {
+    width: 44px;
+    background: var(--bg-raised);
+    border: 1px solid var(--border-etch);
+    color: var(--accent-amber);
+    font-family: var(--font-ui);
+    font-size: 10px;
+    font-weight: 700;
+    text-align: center;
+    padding: 2px 3px;
+    border-radius: 2px;
+    font-variant-numeric: tabular-nums;
+  }
+  .seed-input:focus { outline: none; border-color: var(--accent-amber); }
+  .seed-input:disabled { opacity: 0.65; }
 
   .export-btns {
     display: grid;
@@ -860,7 +916,7 @@
 
     #export-footer {
       flex-direction: column;
-      height: 43dvh;
+      height: 44dvh;
       max-height: 72dvh;
     }
     #master-strip {
@@ -873,11 +929,12 @@
       align-items: center;
       gap: 6px;
       padding: 6px 8px;
-      max-height: 118px;
+      max-height: 126px;
       overflow-y: auto;
     }
     .master-head, .meter-row, .ctrl-label { display: none; }
     .stats-grid { display: flex; gap: 8px; padding: 3px 6px; }
+    .seed-row { margin-top: 0; }
     .export-btns { display: flex; margin-top: 0; margin-left: auto; }
 
     #export-platen { padding: 10px 12px 24px 12px; font-size: 14px; }
@@ -963,6 +1020,7 @@
 
     <div class="tb-group">
       <button class="btn" id="btn-scissor" title="Burroughs 4-Quadrant Scissor Cut on Selected Clip">SCISSOR</button>
+      <button class="btn active" id="btn-safe-scissor" title="Keep untouched original on muted SAFETY // ARCHIVE track before cutting">SAFE: ON</button>
       <button class="btn" id="btn-explode" title="Explode Selected Clip Sentences into Tracks Below">EXPLODE</button>
       <button class="btn danger" id="btn-del-clip" title="Delete Selected Clip">DEL CLIP</button>
     </div>
@@ -1006,7 +1064,7 @@
     </div>
 
     <span class="hint-txt" style="color:var(--text-dim); font-size:10px; margin-left:4px;">
-      Auto-saves locally · Drag clips across tracks · L/C/R aligns voices · ⇕ resizes tracks
+      Auto-saves · Per-clip [M] mute · SAFE Scissor archives originals · Drag clips across tracks
     </span>
   </div>
 
@@ -1074,6 +1132,13 @@
           <button class="btn" id="mix-fold">FOLD L/R</button>
           <button class="btn" id="mix-3rd" title="Click again to re-braid / remix Third Mind">3RD MIND</button>
         </div>
+        <div class="seed-row" id="seed-row">
+          <span class="seed-lbl">SEED</span>
+          <button class="mini-btn" id="seed-prev" title="Previous Seed">◀</button>
+          <input type="number" min="1" step="1" class="seed-input" id="seed-input" value="1" title="Type exact seed number to recall braid" />
+          <button class="mini-btn" id="seed-next" title="Next Seed">▶</button>
+          <button class="mini-btn" id="btn-seed-lock" title="Lock Seed to freeze this braid">🔓</button>
+        </div>
       </div>
 
       <div>
@@ -1112,7 +1177,8 @@
 
 <script>
 (() => {
-  const STORAGE_KEY = 'soundcraft_ws8_state_v25';
+  const STORAGE_KEY = 'soundcraft_ws8_state_v26';
+  const LEGACY_KEY  = 'soundcraft_ws8_state_v25';
 
   // ── THEME-AWARE 8-COLOR PALETTES ─────────────────────────────
   const PALETTES = {
@@ -1177,8 +1243,10 @@
     playheadBar: 0,
     rippleMode: 'OFF',
     snapGrid: true,
+    safeScissor: true,
     mixMode: 'LINEAR',
     thirdMindSeed: 1,
+    thirdMindLocked: false,
     typehead: 'CRT',
     showRuler: true,
     spliceMap: true,
@@ -1197,8 +1265,10 @@
         playheadBar: state.playheadBar,
         rippleMode: state.rippleMode,
         snapGrid: state.snapGrid,
+        safeScissor: state.safeScissor,
         mixMode: state.mixMode,
         thirdMindSeed: state.thirdMindSeed,
+        thirdMindLocked: state.thirdMindLocked,
         typehead: state.typehead,
         showRuler: state.showRuler,
         spliceMap: state.spliceMap,
@@ -1210,7 +1280,7 @@
 
   function loadSavedState() {
     try {
-      const raw = localStorage.getItem(STORAGE_KEY);
+      const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem(LEGACY_KEY);
       if (!raw) return false;
       const data = JSON.parse(raw);
       if (!data || !Array.isArray(data.tracks) || !data.tracks.length) return false;
@@ -1219,8 +1289,10 @@
       state.playheadBar = Number(data.playheadBar) || 0;
       state.rippleMode = data.rippleMode || 'OFF';
       state.snapGrid = data.snapGrid !== undefined ? data.snapGrid : true;
+      state.safeScissor = data.safeScissor !== undefined ? data.safeScissor : true;
       state.mixMode = data.mixMode || 'LINEAR';
-      state.thirdMindSeed = data.thirdMindSeed || 1;
+      state.thirdMindSeed = Math.max(1, Number(data.thirdMindSeed) || 1);
+      state.thirdMindLocked = !!data.thirdMindLocked;
       state.typehead = data.typehead || 'CRT';
       state.showRuler = data.showRuler !== undefined ? data.showRuler : true;
       state.spliceMap = data.spliceMap !== undefined ? data.spliceMap : true;
@@ -1257,13 +1329,15 @@
             id: nextId(),
             start: 0,
             len: 7,
+            muted: false,
             html: '<p><b>THE REALITY STUDIO</b> operates on magnetic time. Tap ✎ or double-click to edit with <b>Bold</b>, <i>Italic</i>, or <u>Underline</u>—formatting survives the razor.</p>'
           },
           {
             id: nextId(),
             start: 9,
             len: 7,
-            html: '<p>Drag this clip onto Track 02 to move across tracks, hit <b>SPLIT [S]</b> to slice at the playhead, or switch <b>THEME</b> in the top bar.</p>'
+            muted: false,
+            html: '<p>Hit <b>SCISSOR</b> with <b>SAFE: ON</b> to keep your untouched original on a muted archive reel, or tap <b>M</b> on any clip to silence it individually.</p>'
           }
         ]
       },
@@ -1282,7 +1356,8 @@
             id: nextId(),
             start: 5,
             len: 7,
-            html: '<p><i>Tangier frequency 44.2—static bleeds across the splice bay.</i> Click <u>FOLD L/R</u> or tap <u>3RD MIND</u> multiple times to re-braid voices.</p>'
+            muted: false,
+            html: '<p><i>Tangier frequency 44.2—static bleeds across the splice bay.</i> Switch to <u>3RD MIND</u> and lock a favorite seed with <b>🔒</b> once you find the right braid.</p>'
           }
         ]
       },
@@ -1301,7 +1376,8 @@
             id: nextId(),
             start: 2,
             len: 6,
-            html: '<p><b>[CHANNEL 03 UNMUTED]</b> Use <b>L/C/R</b> to align voices, <b>Ø</b> to invert word order, or <b>TO TYPECAST ↗</b> to send scripts to video.</p>'
+            muted: false,
+            html: '<p><b>[CHANNEL 03 UNMUTED]</b> Use <b>L/C/R</b> to align voices, <b>Ø</b> to invert word order, or <b>TO TYPECAST ↗</b> to send scripts to kinetic video.</p>'
           }
         ]
       }
@@ -1333,6 +1409,7 @@
         id: nextId(),
         start: i * 3,
         len: 6,
+        muted: false,
         html: `<p>${i === 0 ? 'Track 01 mainline open for raw transmission.' : '<i>Track 02 counter-reel primed for L/R fold-in.</i>'}</p>`
       }] : []
     }));
@@ -1457,6 +1534,10 @@
     snapBtn.textContent = `GRID: ${state.snapGrid ? 'ON' : 'OFF'}`;
     snapBtn.classList.toggle('active', state.snapGrid);
 
+    const safeBtn = document.getElementById('btn-safe-scissor');
+    safeBtn.textContent = `SAFE: ${state.safeScissor ? 'ON' : 'OFF'}`;
+    safeBtn.classList.toggle('active', state.safeScissor);
+
     document.getElementById('btn-ruler').classList.toggle('active', state.showRuler);
     document.getElementById('ws-ruler').classList.toggle('hidden', !state.showRuler);
     document.getElementById('btn-splice-map').classList.toggle('active', state.spliceMap);
@@ -1505,6 +1586,7 @@
     state.tracks.forEach(t => {
       if (!isTrackAudible(t)) return;
       t.clips.forEach(c => {
+        if (c.muted) return;
         if (state.playheadBar >= c.start && state.playheadBar <= c.start + c.len) {
           exportPlaten.querySelectorAll(`.splice-span[data-clip-id="${c.id}"]`).forEach(sp => {
             sp.classList.add('scan-active');
@@ -1619,6 +1701,7 @@
           id: nextId(),
           start: Math.round(state.playheadBar),
           len: 5,
+          muted: false,
           html: '<p>New magnetic tape segment...</p>'
         };
         track.clips.push(nc);
@@ -1706,7 +1789,7 @@
         if (e.target !== lane) return;
         const rect = lane.getBoundingClientRect();
         let bar = Math.floor((e.clientX - rect.left) / barPx);
-        const nc = { id: nextId(), start: Math.max(0, bar), len: 5, html: '<p>Type or paste prose here...</p>' };
+        const nc = { id: nextId(), start: Math.max(0, bar), len: 5, muted: false, html: '<p>Type or paste prose here...</p>' };
         track.clips.push(nc);
         state.selectedClipId = nc.id;
         state.editingClipId = nc.id;
@@ -1717,8 +1800,8 @@
       track.clips.forEach(clip => {
         const cEl = document.createElement('div');
         const isSel = clip.id === state.selectedClipId;
-        const isUnderHead = state.scanning && state.playheadBar >= clip.start && state.playheadBar <= clip.start + clip.len;
-        cEl.className = 'clip' + (isSel ? ' selected' : '') + (isUnderHead ? ' playing' : '');
+        const isUnderHead = state.scanning && !clip.muted && state.playheadBar >= clip.start && state.playheadBar <= clip.start + clip.len;
+        cEl.className = 'clip' + (isSel ? ' selected' : '') + (isUnderHead ? ' playing' : '') + (clip.muted ? ' clip-muted' : '');
         cEl.style.left = (clip.start * barPx) + 'px';
         cEl.style.width = (clip.len * barPx) + 'px';
         cEl.style.background = pal.bg;
@@ -1739,6 +1822,18 @@
         meta.className = 'clip-head-meta';
         meta.textContent = `${wordCount(clip.html)}W`;
 
+        const clipMuteBtn = document.createElement('button');
+        clipMuteBtn.className = 'clip-mute-btn' + (clip.muted ? ' cm-on' : '');
+        clipMuteBtn.textContent = 'M';
+        clipMuteBtn.title = 'Mute / Unmute This Clip';
+        clipMuteBtn.addEventListener('pointerdown', (e) => e.stopPropagation());
+        clipMuteBtn.onclick = (e) => {
+          e.stopPropagation();
+          clip.muted = !clip.muted;
+          saveState();
+          renderAll();
+        };
+
         const editBtn = document.createElement('button');
         editBtn.className = 'clip-edit-btn';
         editBtn.textContent = '✎';
@@ -1757,7 +1852,7 @@
           }
         };
 
-        headRight.append(meta, editBtn);
+        headRight.append(meta, clipMuteBtn, editBtn);
         head.append(headLeft, headRight);
 
         const prev = document.createElement('div');
@@ -1773,7 +1868,7 @@
 
         // Pointer Drag (Horizontal + Cross-Track Vertical)
         cEl.addEventListener('pointerdown', (e) => {
-          if (e.target === leftH || e.target === rightH || e.target === editBtn) return;
+          if (e.target === leftH || e.target === rightH || e.target === editBtn || e.target === clipMuteBtn) return;
           e.stopPropagation();
           e.preventDefault();
           state.selectedClipId = clip.id;
@@ -2007,6 +2102,7 @@
       if (!isTrackAudible(track)) return;
       const pal = PALETTE[track.colorIdx % PALETTE.length];
       track.clips.forEach(clip => {
+        if (clip.muted) return;
         let tokens = htmlToTokens(clip.html);
         if (track.inverted) tokens = reverseTokens(tokens);
         entries.push({
@@ -2231,7 +2327,7 @@
       pan: 'C',
       vol: 90,
       height: 84,
-      clips: html ? [{ id: nextId(), start: Math.round(state.playheadBar), len: 6, html }] : []
+      clips: html ? [{ id: nextId(), start: Math.round(state.playheadBar), len: 6, muted: false, html }] : []
     };
     state.tracks.push(t);
     if (t.clips.length) state.selectedClipId = t.clips[0].id;
@@ -2275,6 +2371,7 @@
       id: nextId(),
       start: clip.start + leftLen + (state.rippleMode === 'OFF' ? 0.5 : 0),
       len: rightLen,
+      muted: clip.muted || false,
       html: tokensToHtml(rightTokens)
     };
     track.clips.push(rightClip);
@@ -2284,6 +2381,39 @@
     renderAll();
   }
 
+  function archiveOriginalForSafety(clip) {
+    let safetyTrack = state.tracks.find(t => t.isSafety || t.name === 'SAFETY // ARCHIVE');
+    if (!safetyTrack) {
+      safetyTrack = {
+        id: nextId(),
+        name: 'SAFETY // ARCHIVE',
+        isSafety: true,
+        colorIdx: 7,
+        muted: true,
+        solo: false,
+        inverted: false,
+        pan: 'C',
+        vol: 100,
+        height: 64,
+        clips: []
+      };
+      state.tracks.push(safetyTrack);
+    }
+    // Find non-overlapping bar slot on the safety archive reel
+    let slot = clip.start;
+    while (safetyTrack.clips.some(c => slot < c.start + c.len && slot + clip.len > c.start)) {
+      slot += 2;
+      if (slot > TOTAL_BARS - 4) { slot = 0; break; }
+    }
+    safetyTrack.clips.push({
+      id: nextId(),
+      start: slot,
+      len: clip.len,
+      muted: false,
+      html: clip.html
+    });
+  }
+
   function scissorSelectedClip() {
     const found = findClip(state.selectedClipId);
     if (!found) return;
@@ -2291,6 +2421,11 @@
     const tokens = htmlToTokens(clip.html);
     const words = tokens.filter(t => !t.space && !t.break);
     if (words.length < 4) return;
+
+    if (state.safeScissor) {
+      archiveOriginalForSafety(clip);
+    }
+
     const q = Math.floor(words.length / 4);
     const reordered = [
       ...words.slice(0, q),
@@ -2357,6 +2492,7 @@
             id: nextId(),
             start: clip.start + idx * 1.5,
             len: Math.max(3, clip.len - 1),
+            muted: false,
             html: tokensToHtml(sTokens)
           }]
         });
@@ -2428,6 +2564,7 @@
         id: nextId(),
         start: 0,
         len: 8,
+        muted: false,
         html: '<p>Tape reel clear. Tap ✎ or double-click to begin writing.</p>'
       }]
     }];
@@ -2448,6 +2585,13 @@
   document.getElementById('btn-scissor').onclick = scissorSelectedClip;
   document.getElementById('btn-explode').onclick = explodeSelectedClip;
   document.getElementById('btn-del-clip').onclick = deleteSelectedClip;
+
+  document.getElementById('btn-safe-scissor').onclick = (e) => {
+    state.safeScissor = !state.safeScissor;
+    e.target.textContent = `SAFE: ${state.safeScissor ? 'ON' : 'OFF'}`;
+    e.target.classList.toggle('active', state.safeScissor);
+    saveState();
+  };
 
   document.getElementById('btn-theme').onclick = () => {
     const order = ['paper', 'dark', 'crt'];
@@ -2527,10 +2671,15 @@
     reader.readAsText(file);
   });
 
-  // Footer Mix & Typehead Controls
+  // Footer Mix, Seed Stepper / Lock & Typehead Controls
   const btnMixLinear = document.getElementById('mix-linear');
-  const btnMixFold = document.getElementById('mix-fold');
-  const btnMix3rd = document.getElementById('mix-3rd');
+  const btnMixFold   = document.getElementById('mix-fold');
+  const btnMix3rd    = document.getElementById('mix-3rd');
+  const seedRow      = document.getElementById('seed-row');
+  const seedPrev     = document.getElementById('seed-prev');
+  const seedNext     = document.getElementById('seed-next');
+  const seedInput    = document.getElementById('seed-input');
+  const btnSeedLock  = document.getElementById('btn-seed-lock');
 
   function updateMixButtons() {
     [btnMixLinear, btnMixFold, btnMix3rd].forEach(b => b.classList.remove('active'));
@@ -2538,29 +2687,74 @@
     if (state.mixMode === 'FOLD') btnMixFold.classList.add('active');
     if (state.mixMode === '3RD') {
       btnMix3rd.classList.add('active');
-      btnMix3rd.textContent = `3RD #${state.thirdMindSeed}`;
+      btnMix3rd.textContent = state.thirdMindLocked
+        ? `3RD #${state.thirdMindSeed} 🔒`
+        : `3RD #${state.thirdMindSeed}`;
     } else {
       btnMix3rd.textContent = '3RD MIND';
     }
+    seedRow.classList.toggle('visible', state.mixMode === '3RD');
+    seedInput.value = state.thirdMindSeed;
+    seedInput.disabled = state.thirdMindLocked;
+    seedPrev.disabled = state.thirdMindLocked || state.thirdMindSeed <= 1;
+    seedNext.disabled = state.thirdMindLocked;
+    btnSeedLock.textContent = state.thirdMindLocked ? '🔒' : '🔓';
+    btnSeedLock.classList.toggle('s-on', state.thirdMindLocked);
+  }
+
+  function unbakeIfNeeded() {
+    if (!state.baked) return;
+    state.baked = false;
+    document.getElementById('btn-bake').classList.remove('active');
+    document.getElementById('btn-bake').textContent = 'BAKE & EDIT';
+    document.getElementById('sync-status').textContent = '● SAVED';
+    document.getElementById('sync-status').style.color = 'var(--accent-sage)';
+    exportPlaten.contentEditable = 'false';
+    exportPlaten.classList.remove('baked');
   }
 
   btnMixLinear.onclick = () => { state.mixMode = 'LINEAR'; updateMixButtons(); saveState(); renderExport(); };
   btnMixFold.onclick   = () => { state.mixMode = 'FOLD';   updateMixButtons(); saveState(); renderExport(); };
   btnMix3rd.onclick    = () => {
-    if (state.mixMode === '3RD') state.thirdMindSeed++;
-    else state.mixMode = '3RD';
-    if (state.baked) {
-      state.baked = false;
-      document.getElementById('btn-bake').classList.remove('active');
-      document.getElementById('btn-bake').textContent = 'BAKE & EDIT';
-      document.getElementById('sync-status').textContent = '● SAVED';
-      document.getElementById('sync-status').style.color = 'var(--accent-sage)';
-      exportPlaten.contentEditable = 'false';
-      exportPlaten.classList.remove('baked');
+    if (state.mixMode === '3RD') {
+      if (!state.thirdMindLocked) state.thirdMindSeed++;
+    } else {
+      state.mixMode = '3RD';
     }
+    unbakeIfNeeded();
     updateMixButtons();
     saveState();
     renderExport();
+  };
+
+  seedPrev.onclick = () => {
+    if (state.thirdMindLocked || state.thirdMindSeed <= 1) return;
+    state.thirdMindSeed--;
+    unbakeIfNeeded();
+    updateMixButtons();
+    saveState();
+    renderExport();
+  };
+  seedNext.onclick = () => {
+    if (state.thirdMindLocked) return;
+    state.thirdMindSeed++;
+    unbakeIfNeeded();
+    updateMixButtons();
+    saveState();
+    renderExport();
+  };
+  seedInput.onchange = () => {
+    if (state.thirdMindLocked) return;
+    state.thirdMindSeed = Math.max(1, parseInt(seedInput.value, 10) || 1);
+    unbakeIfNeeded();
+    updateMixButtons();
+    saveState();
+    renderExport();
+  };
+  btnSeedLock.onclick = () => {
+    state.thirdMindLocked = !state.thirdMindLocked;
+    updateMixButtons();
+    saveState();
   };
 
   function setType(type, btnId) {
@@ -2679,7 +2873,6 @@
 
   document.getElementById('btn-typecast').onclick = async () => {
     const raw = getCleanExportClone().innerText.trim();
-    // Format as crisp sentence/line chunks for CineScript kinetic rendering
     const script = raw
       .replace(/([.!?—])\s+/g, '$1\n')
       .replace(/\n{2,}/g, '\n')
