@@ -1415,19 +1415,35 @@ ${content}
 
     updateStats();
   </script>
-  <script>
-    // Receive handoff from /cube
+<script>
+// Receive handoff from /cube
 (function () {
-  try {
-    const incoming = localStorage.getItem('inkrealm_handoff_interzone');
-    if (incoming) {
-      editor.value = incoming;
-      rawSource = incoming;
-      localStorage.removeItem('inkrealm_handoff_interzone');
-      if (typeof updateStats === 'function') updateStats();
-    }
-  } catch (e) {}
+    const STORAGE_KEY = 'inkrealm_handoff_interzone';
+    try {
+        let incoming = '';
+        const m = (window.location.hash || '').match(/[#&]cube_handoff=([^&]+)/);
+        if (m && m[1]) {
+            incoming = decodeURIComponent(m[1]);
+            try { history.replaceState(null, '', window.location.pathname + window.location.search); } catch (e) {}
+        }
+        if (!incoming) {
+            incoming = localStorage.getItem(STORAGE_KEY) || '';
+        }
+        if (!incoming) return;
+
+        localStorage.removeItem(STORAGE_KEY);
+        if (typeof editor !== 'undefined' && editor) {
+            editor.value = incoming;
+            if (typeof rawSource !== 'undefined') rawSource = incoming;
+            if (typeof applyActiveMode === 'function' && typeof modeSelect !== 'undefined') {
+                applyActiveMode(modeSelect.value);
+            } else if (typeof updateStats === 'function') {
+                updateStats();
+            }
+            editor.dispatchEvent(new Event('input', { bubbles: true }));
+        }
+    } catch (e) {}
 })();
-  </script>
+</script>
 </body>
 </html>
