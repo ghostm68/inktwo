@@ -1594,21 +1594,53 @@ if (lastVid === 'none') {
   setVideo(videoSelect.value);
 }
 </script>
-  <script>
-    // Receive handoff from /cube
-window.addEventListener('load', () => setTimeout(() => {
-  try {
-    const incoming = localStorage.getItem('inkrealm_handoff_typewriter');
-    if (!incoming) return;
-    const target = document.querySelector('textarea, [contenteditable="true"]');
-    if (target) {
-      if (target.tagName === 'TEXTAREA') target.value = incoming;
-      else target.innerText = incoming;
-      target.dispatchEvent(new Event('input', { bubbles: true }));
-      localStorage.removeItem('inkrealm_handoff_typewriter');
+<script>
+// Receive handoff from /cube
+(function () {
+    const STORAGE_KEY = 'inkrealm_handoff_typewriter';
+
+    function consumeHandoff() {
+        let incoming = '';
+        try {
+            const m = (window.location.hash || '').match(/[#&]cube_handoff=([^&]+)/);
+            if (m && m[1]) {
+                incoming = decodeURIComponent(m[1]);
+                try { history.replaceState(null, '', window.location.pathname + window.location.search); } catch (e) {}
+            }
+        } catch (e) {}
+
+        if (!incoming) {
+            try { incoming = localStorage.getItem(STORAGE_KEY) || ''; } catch (e) {}
+        }
+        if (!incoming) return;
+
+        try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+
+        const candidates = Array.from(document.querySelectorAll(
+            '#editor, #sheet, #page, .sheet, textarea, [contenteditable="true"], [contenteditable=""]'
+        ));
+        const target = candidates.sort((a, b) => {
+            const ra = a.getBoundingClientRect();
+            const rb = b.getBoundingClientRect();
+            return (rb.width * rb.height) - (ra.width * ra.height);
+        })[0];
+
+        if (!target) return;
+        if (target.tagName === 'TEXTAREA' || target.tagName === 'INPUT') {
+            target.value = incoming;
+        } else {
+            target.innerText = incoming;
+        }
+        target.dispatchEvent(new Event('input', { bubbles: true }));
+        target.dispatchEvent(new Event('change', { bubbles: true }));
     }
-  } catch (e) {}
-}, 120));
-  </script>
+
+    if (document.readyState === 'complete') {
+        setTimeout(consumeHandoff, 300);
+    } else {
+        window.addEventListener('load', () => setTimeout(consumeHandoff, 300), { once: true });
+    }
+})();
+</script>
 </body>
 </html>
