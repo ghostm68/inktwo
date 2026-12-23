@@ -902,9 +902,10 @@
     let currentFace = 0;
 
     // ─────────────────────────────────────────────
-    // 3. SANITIZATION & TEXT HELPERS
+    // 3. SANITIZATION & TEXT HELPERS (LAYOUT-INDEPENDENT)
     // ─────────────────────────────────────────────
     const ALLOWED_TAGS = new Set(['P', 'BR', 'STRONG', 'B', 'EM', 'I', 'U', 'H2', 'BLOCKQUOTE', 'HR', 'DIV', 'SPAN']);
+    const BLOCK_TAGS = new Set(['P', 'DIV', 'H1', 'H2', 'H3', 'BLOCKQUOTE', 'LI']);
 
     function sanitizeHtml(dirty) {
         if (!dirty) return '';
@@ -929,7 +930,39 @@
     }
 
     function getPlainText() {
-        return (wpEditor.innerText || '').replace(/\u00a0/g, ' ').trim();
+        if (state.plainMode) {
+            return (wpEditor.textContent || '').replace(/\u00a0/g, ' ').trim();
+        }
+        const lines = [];
+        let buf = '';
+        function flush() {
+            lines.push(buf);
+            buf = '';
+        }
+        function walk(node) {
+            if (node.nodeType === Node.TEXT_NODE) {
+                buf += node.nodeValue;
+                return;
+            }
+            if (node.nodeType !== Node.ELEMENT_NODE) return;
+            const tag = node.tagName;
+            if (tag === 'BR') {
+                flush();
+                return;
+            }
+            if (tag === 'HR') {
+                if (buf) flush();
+                lines.push('---');
+                return;
+            }
+            const isBlock = BLOCK_TAGS.has(tag);
+            if (isBlock && buf) flush();
+            for (const child of node.childNodes) walk(child);
+            if (isBlock) flush();
+        }
+        for (const child of wpEditor.childNodes) walk(child);
+        if (buf) flush();
+        return lines.join('\n').replace(/\u00a0/g, ' ').replace(/\n{3,}/g, '\n\n').trim();
     }
 
     function getCleanHtml() {
@@ -956,7 +989,7 @@
     function saveCurrentState() {
         state.slots[state.activeSlot] = {
             title: (docTitle.value || '').trim() || 'UNTITLED_FOLIO',
-            html: state.plainMode ? wpEditor.innerText : getCleanHtml()
+            html: state.plainMode ? getPlainText() : getCleanHtml()
         };
         updateStats();
         try {
@@ -1186,7 +1219,7 @@
         const s = state.slots[slotKey] || { title: 'UNTITLED_FOLIO', html: '' };
         docTitle.value = s.title;
         if (state.plainMode) {
-            wpEditor.innerText = s.html || '';
+            wpEditor.textContent = s.html || '';
         } else {
             wpEditor.innerHTML = s.html || '';
         }
@@ -1208,7 +1241,7 @@
     document.getElementById('btnWipeSlot')?.addEventListener('click', () => {
         if (!confirm(`Clear all text in Slot ${state.activeSlot}?`)) return;
         wpEditor.innerHTML = '';
-        wpEditor.innerText = '';
+        wpEditor.textContent = '';
         saveCurrentState();
         setCubeFace(0);
     });
@@ -1256,13 +1289,14 @@
     });
 
     function setPlainMode(on) {
+        const plain = getPlainText();
         state.plainMode = !!on;
         btnPlainToggle.textContent = `PLAIN TEXT: ${state.plainMode ? 'ON' : 'OFF'}`;
         btnPlainToggle.classList.toggle('is-on', state.plainMode);
         wpEditor.classList.toggle('is-plain', state.plainMode);
 
         if (state.plainMode) {
-            wpEditor.innerText = getPlainText();
+            wpEditor.textContent = plain;
         }
         saveCurrentState();
     }
@@ -1309,7 +1343,7 @@
             const j = Math.floor(Math.random() * (i + 1));
             [words[i], words[j]] = [words[j], words[i]];
         }
-        wpEditor.innerText = words.join(' ');
+        wpEditor.textContent = words.join(' ');
         saveCurrentState();
         setCubeFace(0);
     }
@@ -1378,7 +1412,7 @@
             fontSize: state.fontSize,
             wordGoal: state.wordGoal,
             plainMode: state.plainMode,
-            html: state.plainMode ? wpEditor.innerText : getCleanHtml()
+            html: state.plainMode ? getPlainText() : getCleanHtml()
         };
         triggerDownload(JSON.stringify(payload, null, 2), 'application/json', safeFilename('cube.json'));
     }
@@ -1435,7 +1469,7 @@
                     }
                     if (parsed.title) docTitle.value = parsed.title;
                     if (parsed.html !== undefined) {
-                        if (state.plainMode) wpEditor.innerText = parsed.html;
+                        if (state.plainMode) wpEditor.textContent = parsed.html;
                         else wpEditor.innerHTML = sanitizeHtml(parsed.html);
                     }
                     if (parsed.paper) {
@@ -1452,11 +1486,11 @@
                     }
                     if (typeof parsed.plainMode === 'boolean') setPlainMode(parsed.plainMode);
                 } catch {
-                    wpEditor.innerText = raw;
+                    wpEditor.textContent = raw;
                 }
             } else {
                 docTitle.value = file.name.replace(/\.[^.]+$/, '').toUpperCase();
-                wpEditor.innerText = raw;
+                wpEditor.textContent = raw;
             }
             saveCurrentState();
             setCubeFace(0);
@@ -1571,7 +1605,7 @@
         const active = state.slots[state.activeSlot] || state.slots.A;
         docTitle.value = active.title || 'UNTITLED_FOLIO';
         if (state.plainMode) {
-            wpEditor.innerText = active.html || '';
+            wpEditor.textContent = active.html || '';
             wpEditor.classList.add('is-plain');
         } else {
             wpEditor.innerHTML = active.html || '';
