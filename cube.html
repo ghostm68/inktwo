@@ -17,8 +17,41 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/ghostm68/inktwo@main/inkrealm-cube.css">
 
 <style>
+    /* 3D Container & Overlap Prevention */
+    .cc {
+        min-height: auto;
+        padding: clamp(72px, 10vh, 110px) var(--side-pad, 28px) clamp(64px, 10vh, 100px);
+        gap: clamp(44px, 7vh, 76px);
+        scroll-margin-top: 84px;
+        overflow-x: clip;
+    }
+
     .cc__scene {
-        --cc-size: clamp(305px, 38vw, 470px);
+        --cc-size: clamp(300px, min(36vw, 54vh), 460px);
+        width: var(--cc-size);
+        height: var(--cc-size);
+        perspective: calc(var(--cc-size) * 4);
+        position: relative;
+        z-index: 2;
+        isolation: isolate;
+    }
+
+    /* Push cube back by -size/2 so the front-facing plane always sits at z=0 (1:1 crisp, no 18.5% bloat) */
+    .cc__cube {
+        transform: translateZ(calc(var(--cc-size) / -2)) rotateX(0deg) rotateY(0deg);
+    }
+
+    .cc__face {
+        overflow: hidden;
+        pointer-events: none;
+    }
+    .cc__face.is-active-face {
+        pointer-events: auto;
+    }
+
+    .cc__nav {
+        position: relative;
+        z-index: 10;
     }
 
     /* Paper & Phosphor Calibrations */
@@ -56,11 +89,28 @@
         box-shadow: inset 0 0 28px rgba(20, 20, 19, 0.08);
     }
 
-    .cube-ui { color: var(--wp-ink, #ffffff); gap: 8px; }
-    .cube-ui__bar { border-bottom-color: var(--wp-border, rgba(255,255,255,0.14)); }
-    .cube-ui__foot { color: var(--wp-muted, #888); }
+    .cube-ui {
+        color: var(--wp-ink, #ffffff);
+        gap: 8px;
+        min-height: 0;
+        overflow-y: auto;
+        overflow-x: hidden;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: thin;
+        scrollbar-color: rgba(255, 0, 51, 0.45) transparent;
+    }
+    .cube-ui::-webkit-scrollbar { width: 4px; }
+    .cube-ui::-webkit-scrollbar-thumb { background: rgba(255, 0, 51, 0.45); }
+    .cube-ui__bar {
+        flex-shrink: 0;
+        border-bottom-color: var(--wp-border, rgba(255,255,255,0.14));
+    }
+    .cube-ui__foot {
+        flex-shrink: 0;
+        color: var(--wp-muted, #888);
+    }
 
-    .wp-title-row { display: flex; align-items: center; gap: 8px; }
+    .wp-title-row { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
     .wp-title-input {
         flex: 1;
         min-width: 0;
@@ -78,7 +128,7 @@
     }
     .wp-title-input:focus { border-bottom-color: var(--red); }
 
-    .wp-toolbar { display: flex; flex-wrap: wrap; gap: 4px; }
+    .wp-toolbar { display: flex; flex-wrap: wrap; gap: 4px; flex-shrink: 0; }
     .wp-tool-btn {
         padding: 4px 7px;
         border: 1px solid var(--wp-border, rgba(255,255,255,0.18));
@@ -95,7 +145,7 @@
 
     .wp-editor {
         flex: 1 1 auto;
-        min-height: 0;
+        min-height: 90px;
         overflow-y: auto;
         padding: 12px;
         background: var(--wp-surface, rgba(255,255,255,0.025));
@@ -131,7 +181,7 @@
     }
     .wp-field:focus { border-color: var(--red); }
 
-    .wp-goal-track { width: 100%; height: 5px; background: var(--wp-border, rgba(255,255,255,0.12)); overflow: hidden; }
+    .wp-goal-track { width: 100%; height: 5px; flex-shrink: 0; background: var(--wp-border, rgba(255,255,255,0.12)); overflow: hidden; }
     .wp-goal-fill { height: 100%; width: 0%; background: var(--red); transition: width 0.25s ease; }
 
     .cube-ui__action, .cube-ui__select {
@@ -214,27 +264,61 @@
         opacity: 0.7;
     }
 
-    /* Mobile: keep face controls clear of the cube */
+    /* Mobile: keep face controls crisp inside viewport & clear of nav */
     @media (max-width: 767px) {
         .cc {
             min-height: auto;
-            padding: 6vh var(--side-pad, 18px) 8vh;
-            gap: 28px; /* solid separation between cube and nav */
+            padding: 40px var(--side-pad, 16px) 56px;
+            gap: 44px;
         }
         .cc__scene {
-            --cc-size: clamp(240px, 72vw, 340px);
-            margin-bottom: 4px;
+            --cc-size: min(82vw, 350px);
+            perspective: calc(var(--cc-size) * 4.5);
+        }
+        .cc__face {
+            padding: 12px;
+        }
+        .cube-ui {
+            gap: 6px;
+        }
+        .cube-ui__bar {
+            padding-bottom: 5px;
+            font-size: 9px;
+        }
+        .cube-ui__action {
+            padding: 8px 6px;
+            font-size: 10px;
+        }
+        .cube-ui__btn-grid {
+            gap: 6px;
+        }
+        .wp-toolbar {
+            gap: 3px;
+        }
+        .wp-tool-btn {
+            padding: 5px 7px;
+            min-height: 26px;
+            font-size: 10px;
+        }
+        .wp-editor {
+            padding: 8px;
+            font-size: 13px;
+            line-height: 1.5;
+        }
+        .relay-stack {
+            justify-content: flex-start;
+            gap: 7px;
+        }
+        .relay-btn {
+            padding: 9px 10px;
         }
         .cc__nav {
-            position: relative;
-            z-index: 5;
             flex-wrap: wrap;
             justify-content: center;
             gap: 6px 8px;
             max-width: 100%;
             width: 100%;
             padding: 12px 8px 4px;
-            margin-top: 0;
             border-top: 1px solid rgba(255,255,255,0.08);
             background: linear-gradient(to bottom, rgba(5,5,5,0.92), transparent);
         }
@@ -252,11 +336,12 @@
             max-width: 100%;
             margin-top: 2px;
         }
-        .wp-tool-btn { padding: 6px 9px; min-height: 32px; }
-        .relay-btn { padding: 14px 12px; }
     }
 
     @media (max-width: 400px) {
+        .cc__scene {
+            --cc-size: min(86vw, 310px);
+        }
         .cc__nav-btn {
             flex: 1 1 calc(50% - 6px);
             max-width: calc(50% - 4px);
@@ -304,7 +389,7 @@
         <div class="menu-panel menu-surface">
             <div class="menu-stage">
                 <div class="menu-rows" style="--menu-row-count: 5;">
-                    <a class="menu-row" href="#cube-processor" onclick="closeNav()">
+                    <a class="menu-row" href="#cube-processor">
                         <span class="menu-row__num">01</span>
                         <span class="menu-row__title"><span class="menu-row__track"><span class="menu-row__layer is-primary">Cube Writer</span><span class="menu-row__layer is-accent">Cube Writer</span></span></span>
                         <span class="menu-row__index">6-FACE // PROCESSOR</span>
@@ -366,7 +451,7 @@
             <div class="cc__cube" id="ccCube" data-paper="obsidian">
 
                 <!-- FACE 0: FRONT (FORMATTED MANUSCRIPT EDITOR) -->
-                <div class="cc__face cc__face--front">
+                <div class="cc__face cc__face--front is-active-face">
                     <div class="cube-ui">
                         <div class="cube-ui__bar">
                             <span>01 // <span id="slotBadge">SLOT A</span></span>
@@ -451,7 +536,7 @@
                             <button class="cube-ui__action" type="button" data-paper="archival">ARCHIVAL</button>
                         </div>
 
-                        <div class="wp-label" style="margin-top:8px;">MODE</div>
+                        <div class="wp-label" style="margin-top:6px;">MODE</div>
                         <button class="cube-ui__action" type="button" id="btnPlainToggle">PLAIN TEXT: OFF</button>
                         <div class="kb-hint">1–6 faces · M motor · Ctrl+B/I/U</div>
                     </div>
@@ -728,6 +813,9 @@
         const open = navShell.classList.toggle('is-open');
         document.body.classList.toggle('menu-locked', open);
     });
+    document.querySelectorAll('.menu-row[href^="#"]').forEach(link => {
+        link.addEventListener('click', closeNav);
+    });
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeNav(); });
 
     // ─────────────────────────────────────────────
@@ -767,6 +855,7 @@
 
     // DOM refs
     const ccCube = document.getElementById('ccCube');
+    const ccFaces = document.querySelectorAll('.cc__face');
     const ccMotorBtn = document.getElementById('ccMotorBtn');
     const faceBtns = document.querySelectorAll('.cc__nav-btn[data-face]');
     const wpEditor = document.getElementById('wpEditor');
@@ -803,12 +892,10 @@
             for (const child of children) {
                 if (child.nodeType === Node.ELEMENT_NODE) {
                     if (!ALLOWED_TAGS.has(child.tagName)) {
-                        // unwrap: move children up, remove the illegal tag
                         while (child.firstChild) node.insertBefore(child.firstChild, child);
                         node.removeChild(child);
                         continue;
                     }
-                    // strip attributes except href on rare cases (none needed here)
                     [...child.attributes].forEach(attr => child.removeAttribute(attr.name));
                     walk(child);
                 }
@@ -874,7 +961,8 @@
         stopMotor();
         currentFace = idx;
         const angle = faceAngles[idx] || faceAngles[0];
-        ccCube.style.transform = `rotateX(${angle.x}deg) rotateY(${angle.y}deg)`;
+        ccCube.style.transform = `translateZ(calc(var(--cc-size) / -2)) rotateX(${angle.x}deg) rotateY(${angle.y}deg)`;
+        ccFaces.forEach((f, i) => f.classList.toggle('is-active-face', i === idx));
         faceBtns.forEach(b => b.classList.toggle('is-active', Number(b.dataset.face) === idx));
     }
 
@@ -891,12 +979,13 @@
         ccMotorBtn.textContent = 'MOTOR: SPIN';
         ccMotorBtn.classList.add('is-spinning');
         ccCube.classList.add('is-auto-spinning');
+        ccFaces.forEach(f => f.classList.remove('is-active-face'));
         faceBtns.forEach(b => b.classList.remove('is-active'));
         function tick() {
             if (!motorOn) return;
             spinY += 0.35;
             spinX = Math.sin(spinY * 0.015) * 18;
-            ccCube.style.transform = `rotateX(${spinX}deg) rotateY(${spinY}deg)`;
+            ccCube.style.transform = `translateZ(calc(var(--cc-size) / -2)) rotateX(${spinX}deg) rotateY(${spinY}deg)`;
             spinFrame = requestAnimationFrame(tick);
         }
         tick();
@@ -904,13 +993,8 @@
 
     wpEditor.addEventListener('focus', () => { if (motorOn) setCubeFace(0); });
 
-    // Disable continuous motor on small screens by default
-    if (window.matchMedia('(max-width: 640px)').matches) {
-        // motor stays off until user explicitly enables
-    }
-
     // ─────────────────────────────────────────────
-    // 6. EDITOR COMMANDS (hardened)
+    // 6. EDITOR COMMANDS
     // ─────────────────────────────────────────────
     function focusEditor() {
         wpEditor.focus();
@@ -929,7 +1013,6 @@
         try {
             document.execCommand('insertHTML', false, html);
         } catch (e) {
-            // fallback
             const sel = window.getSelection();
             if (sel.rangeCount) {
                 const range = sel.getRangeAt(0);
@@ -971,13 +1054,11 @@
         }
     }
 
-    // Toolbar clicks
     document.getElementById('wpToolbar')?.addEventListener('click', (e) => {
         const btn = e.target.closest('[data-cmd]');
         if (btn) handleCommand(btn.dataset.cmd);
     });
 
-    // Paste sanitization
     wpEditor.addEventListener('paste', (e) => {
         e.preventDefault();
         const clipboard = e.clipboardData || window.clipboardData;
@@ -999,7 +1080,6 @@
         saveCurrentState();
     });
 
-    // Tab → spaces
     wpEditor.addEventListener('keydown', (e) => {
         if (e.key === 'Tab') {
             e.preventDefault();
@@ -1007,11 +1087,7 @@
         }
     });
 
-    // Live save
-    wpEditor.addEventListener('input', () => {
-        // debounce-ish via microtask is fine for this scale
-        saveCurrentState();
-    });
+    wpEditor.addEventListener('input', saveCurrentState);
     docTitle.addEventListener('input', saveCurrentState);
     wordGoalInput.addEventListener('change', () => {
         updateStats();
@@ -1095,7 +1171,6 @@
         });
     });
 
-    // Plain text mode
     function setPlainMode(on) {
         state.plainMode = !!on;
         btnPlainToggle.textContent = `PLAIN TEXT: ${state.plainMode ? 'ON' : 'OFF'}`;
@@ -1103,9 +1178,7 @@
         wpEditor.classList.toggle('is-plain', state.plainMode);
 
         if (state.plainMode) {
-            // convert current content to plain
-            const text = getPlainText();
-            wpEditor.innerText = text;
+            wpEditor.innerText = getPlainText();
         }
         saveCurrentState();
     }
@@ -1152,11 +1225,7 @@
             const j = Math.floor(Math.random() * (i + 1));
             [words[i], words[j]] = [words[j], words[i]];
         }
-        if (state.plainMode) {
-            wpEditor.innerText = words.join(' ');
-        } else {
-            wpEditor.innerText = words.join(' ');
-        }
+        wpEditor.innerText = words.join(' ');
         saveCurrentState();
         setCubeFace(0);
     }
@@ -1215,7 +1284,6 @@
     }
 
     function exportCUBE() {
-        // single active slot snapshot (legacy compatible)
         const payload = {
             brand: 'INKREALM_CUBE_V3',
             exportedAt: new Date().toISOString(),
@@ -1232,7 +1300,6 @@
     }
 
     function exportAllSlots() {
-        // full state dump
         saveCurrentState();
         const payload = {
             brand: 'INKREALM_CUBE_V3_FULL',
@@ -1268,7 +1335,6 @@
             if (file.name.endsWith('.json') || file.name.endsWith('.cube')) {
                 try {
                     const parsed = JSON.parse(raw);
-                    // Full state restore?
                     if (parsed.brand === 'INKREALM_CUBE_V3_FULL' && parsed.slots) {
                         Object.assign(state, {
                             activeSlot: parsed.activeSlot || 'A',
@@ -1283,7 +1349,6 @@
                         applyFullState();
                         return;
                     }
-                    // Single-slot snapshot
                     if (parsed.title) docTitle.value = parsed.title;
                     if (parsed.html !== undefined) {
                         if (state.plainMode) wpEditor.innerText = parsed.html;
@@ -1313,7 +1378,7 @@
             setCubeFace(0);
         };
         reader.readAsText(file);
-        e.target.value = ''; // allow re-load same file
+        e.target.value = '';
     }
 
     function copyPlain() {
@@ -1372,19 +1437,16 @@
     // 12. KEYBOARD SHORTCUTS
     // ─────────────────────────────────────────────
     document.addEventListener('keydown', (e) => {
-        // Don't intercept when typing in inputs
         const tag = (e.target.tagName || '').toLowerCase();
         if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
-        if (e.target === wpEditor && (e.ctrlKey || e.metaKey)) {
-            // allow native browser shortcuts inside editor
-            if (['b', 'i', 'u'].includes(e.key.toLowerCase())) {
-                // still let browser handle, but ensure save
+
+        if (wpEditor.contains(e.target)) {
+            if ((e.ctrlKey || e.metaKey) && ['b', 'i', 'u'].includes(e.key.toLowerCase())) {
                 setTimeout(saveCurrentState, 0);
             }
             return;
         }
 
-        // Global face / motor keys when not focused in editor
         if (!e.ctrlKey && !e.metaKey && !e.altKey) {
             if (e.key >= '1' && e.key <= '6') {
                 e.preventDefault();
@@ -1426,6 +1488,7 @@
             btn.classList.toggle('is-on', k === state.activeSlot);
             btn.textContent = `SLOT ${k} — ${k === state.activeSlot ? 'ACTIVE' : 'STANDBY'}`;
         });
+        setCubeFace(0);
         updateStats();
     }
 
@@ -1433,7 +1496,6 @@
         try {
             const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
             if (saved && saved.slots) {
-                // migrate from v2 if needed
                 Object.assign(state, {
                     activeSlot: saved.activeSlot || 'A',
                     font: saved.font || state.font,
