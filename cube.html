@@ -19,6 +19,8 @@
 <style>
     /* 3D Container & Overlap Prevention */
     .cc {
+        position: relative;
+        z-index: 30;
         min-height: auto;
         padding: clamp(72px, 10vh, 110px) var(--side-pad, 28px) clamp(64px, 10vh, 100px);
         gap: clamp(44px, 7vh, 76px);
@@ -33,20 +35,35 @@
         perspective: calc(var(--cc-size) * 4);
         position: relative;
         z-index: 2;
-        isolation: isolate;
     }
 
-    /* Push cube back by -size/2 so the front-facing plane always sits at z=0 (1:1 crisp, no 18.5% bloat) */
+    /* Push cube back by -size/2 so the front-facing plane always sits at z=0 */
     .cc__cube {
         transform: translateZ(calc(var(--cc-size) / -2)) rotateX(0deg) rotateY(0deg);
     }
 
     .cc__face {
-        overflow: hidden;
         pointer-events: none;
     }
     .cc__face.is-active-face {
         pointer-events: auto;
+    }
+
+    /* Flatten settled active face to native 2D so rotated faces never break hit-testing */
+    .cc__cube.is-settled {
+        transition: none !important;
+        transform: none !important;
+        transform-style: flat;
+    }
+    .cc__cube.is-settled .cc__face {
+        visibility: hidden;
+        pointer-events: none;
+    }
+    .cc__cube.is-settled .cc__face.is-active-face {
+        visibility: visible;
+        pointer-events: auto;
+        transform: none !important;
+        z-index: 5;
     }
 
     .cc__nav {
@@ -217,6 +234,7 @@
         border: 1px solid var(--wp-border, rgba(255,255,255,0.2));
         background: var(--wp-surface, rgba(255,255,255,0.03));
         color: var(--wp-ink, #fff);
+        cursor: pointer;
         transition: border-color 0.25s, background 0.25s, transform 0.2s;
     }
     .relay-btn:hover {
@@ -612,7 +630,7 @@
                             </button>
                         </div>
                         <div class="cube-ui__foot">
-                            <span>SHARED LOCALSTORAGE + CLIPBOARD</span>
+                            <span>SHARED STORAGE + HASH + CLIPBOARD</span>
                             <span>DIRECT RELAY</span>
                         </div>
                     </div>
@@ -780,10 +798,15 @@
     // ─────────────────────────────────────────────
     // 1. LOADER, HERO, SCROLL, NAV
     // ─────────────────────────────────────────────
-    window.addEventListener('DOMContentLoaded', () => {
-        setTimeout(() => document.getElementById('loader')?.classList.add('is-dismissed'), 350);
-        setTimeout(() => document.getElementById('ledgerHero')?.classList.add('is-entered'), 450);
-    });
+    function bootHero() {
+        setTimeout(() => document.getElementById('loader')?.classList.add('is-dismissed'), 250);
+        setTimeout(() => document.getElementById('ledgerHero')?.classList.add('is-entered'), 350);
+    }
+    if (document.readyState === 'loading') {
+        window.addEventListener('DOMContentLoaded', bootHero);
+    } else {
+        bootHero();
+    }
 
     const revealObs = new IntersectionObserver((entries) => {
         entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('is-revealed'); });
@@ -823,9 +846,9 @@
     // ─────────────────────────────────────────────
     const STORAGE_KEY = 'inkrealm_cube_wp_v3';
     const RELAY_TARGETS = {
-        typewriter: { key: 'inkrealm_handoff_typewriter', url: 'https://inkrealm.info/typewriter', label: 'TYPEWRITER' },
-        interzone:  { key: 'inkrealm_handoff_interzone',  url: 'https://inkrealm.info/interzone',  label: 'INTERZONE' },
-        panopt:     { key: 'inkrealm_handoff_panopt',     url: 'https://inkrealm.info/panopt',     label: 'PANOPT' }
+        typewriter: { key: 'inkrealm_handoff_typewriter', path: '/typewriter', url: 'https://inkrealm.info/typewriter', label: 'TYPEWRITER' },
+        interzone:  { key: 'inkrealm_handoff_interzone',  path: '/interzone',  url: 'https://inkrealm.info/interzone',  label: 'INTERZONE' },
+        panopt:     { key: 'inkrealm_handoff_panopt',     path: '/panopt',     url: 'https://inkrealm.info/panopt',     label: 'PANOPT' }
     };
 
     const faceAngles = [
@@ -853,7 +876,6 @@
         }
     };
 
-    // DOM refs
     const ccCube = document.getElementById('ccCube');
     const ccFaces = document.querySelectorAll('.cc__face');
     const ccMotorBtn = document.getElementById('ccMotorBtn');
@@ -874,6 +896,7 @@
 
     let motorOn = false;
     let spinFrame = null;
+    let settleTimer = null;
     let spinX = -10;
     let spinY = 0;
     let currentFace = 0;
@@ -946,8 +969,26 @@
     }
 
     // ─────────────────────────────────────────────
-    // 5. CUBE MOTOR & FACE CONTROL
+    // 5. CUBE MOTOR & FACE CONTROL (WITH 2D SETTLE)
     // ─────────────────────────────────────────────
+    function clearSettleTimer() {
+        if (settleTimer) {
+            clearTimeout(settleTimer);
+            settleTimer = null;
+        }
+    }
+
+    function settleCube() {
+        clearSettleTimer();
+        if (!motorOn) ccCube.classList.add('is-settled');
+    }
+
+    ccCube.addEventListener('transitionend', (e) => {
+        if (e.target === ccCube && e.propertyName === 'transform' && !motorOn) {
+            settleCube();
+        }
+    });
+
     function stopMotor() {
         motorOn = false;
         ccMotorBtn.textContent = 'MOTOR: OFF';
@@ -957,13 +998,44 @@
         spinFrame = null;
     }
 
-    function setCubeFace(idx) {
+    function setCubeFace(idx, immediate = false) {
+        const wasMotor = motorOn;
         stopMotor();
+        clearSettleTimer();
+
+        const prevIdx = currentFace;
+        const wasSettled = ccCube.classList.contains('is-settled');
+
+        if (!immediate && !wasMotor && wasSettled && prevIdx === idx) {
+            ccFaces.forEach((f, i) => f.classList.toggle('is-active-face', i === idx));
+            faceBtns.forEach(b => b.classList.toggle('is-active', Number(b.dataset.face) === idx));
+            return;
+        }
+
+        if (!immediate && wasSettled && prevIdx !== idx) {
+            const prevAngle = faceAngles[prevIdx] || faceAngles[0];
+            ccCube.style.transition = 'none';
+            ccCube.classList.remove('is-settled');
+            ccCube.style.transform = `translateZ(calc(var(--cc-size) / -2)) rotateX(${prevAngle.x}deg) rotateY(${prevAngle.y}deg)`;
+            void ccCube.offsetWidth;
+            ccCube.style.transition = '';
+        } else {
+            ccCube.classList.remove('is-settled');
+        }
+
         currentFace = idx;
         const angle = faceAngles[idx] || faceAngles[0];
-        ccCube.style.transform = `translateZ(calc(var(--cc-size) / -2)) rotateX(${angle.x}deg) rotateY(${angle.y}deg)`;
         ccFaces.forEach((f, i) => f.classList.toggle('is-active-face', i === idx));
         faceBtns.forEach(b => b.classList.toggle('is-active', Number(b.dataset.face) === idx));
+
+        ccCube.style.transform = `translateZ(calc(var(--cc-size) / -2)) rotateX(${angle.x}deg) rotateY(${angle.y}deg)`;
+
+        const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (immediate || reducedMotion || (!wasMotor && prevIdx === idx)) {
+            ccCube.classList.add('is-settled');
+        } else {
+            settleTimer = setTimeout(settleCube, 950);
+        }
     }
 
     faceBtns.forEach(btn => {
@@ -975,6 +1047,13 @@
             setCubeFace(currentFace);
             return;
         }
+        clearSettleTimer();
+        ccCube.classList.remove('is-settled');
+        ccCube.style.transition = '';
+        const baseAngle = faceAngles[currentFace] || faceAngles[0];
+        spinX = baseAngle.x;
+        spinY = baseAngle.y;
+
         motorOn = true;
         ccMotorBtn.textContent = 'MOTOR: SPIN';
         ccMotorBtn.classList.add('is-spinning');
@@ -1054,7 +1133,11 @@
         }
     }
 
-    document.getElementById('wpToolbar')?.addEventListener('click', (e) => {
+    const wpToolbar = document.getElementById('wpToolbar');
+    wpToolbar?.addEventListener('mousedown', (e) => {
+        if (e.target.closest('[data-cmd]')) e.preventDefault();
+    });
+    wpToolbar?.addEventListener('click', (e) => {
         const btn = e.target.closest('[data-cmd]');
         if (btn) handleCommand(btn.dataset.cmd);
     });
@@ -1167,6 +1250,7 @@
         btn.addEventListener('click', () => {
             state.paper = btn.dataset.paper;
             ccCube.setAttribute('data-paper', state.paper);
+            document.querySelectorAll('[data-paper]').forEach(b => b.classList.toggle('is-on', b === btn));
             saveCurrentState();
         });
     });
@@ -1400,7 +1484,7 @@
     document.getElementById('btnCopyPlain')?.addEventListener('click', copyPlain);
 
     // ─────────────────────────────────────────────
-    // 11. RELAY
+    // 11. RELAY (LOCALSTORAGE + SAME-ORIGIN + URL HASH + CLIPBOARD)
     // ─────────────────────────────────────────────
     function flashRelay(msg, color) {
         relayStatus.textContent = msg;
@@ -1411,26 +1495,48 @@
         }, 2500);
     }
 
-    function relayToMachine(machine) {
+    function relayToMachine(machine, btnEl) {
         const cfg = RELAY_TARGETS[machine];
         if (!cfg) return;
         const text = getPlainText();
         if (!text) {
-            flashRelay('EMPTY', '#ff0033');
+            flashRelay('EMPTY DRAFT', '#ff0033');
+            const sub = btnEl?.querySelector('.relay-btn__sub');
+            if (sub && !sub.dataset.orig) {
+                sub.dataset.orig = sub.textContent;
+                sub.textContent = 'NO TEXT TO SEND — WRITE ON FACE 01 FIRST';
+                sub.style.color = 'var(--red)';
+                setTimeout(() => {
+                    sub.textContent = sub.dataset.orig;
+                    sub.style.color = '';
+                    delete sub.dataset.orig;
+                }, 2200);
+            }
             return;
         }
+
         try {
             localStorage.setItem(cfg.key, text);
-            if (navigator.clipboard) navigator.clipboard.writeText(text).catch(() => {});
-            flashRelay('SENT → ' + cfg.label, '#ff0033');
-            window.open(cfg.url, '_blank');
-        } catch (e) {
-            flashRelay('SEND FAILED', '#ff0033');
+        } catch (e) { /* storage unavailable; URL hash + clipboard still deliver */ }
+
+        if (navigator.clipboard) {
+            navigator.clipboard.writeText(text).catch(() => {});
         }
+
+        const baseUrl = window.location.hostname.endsWith('inkrealm.info') ? cfg.path : cfg.url;
+        const hashPart = text.length <= 120000 ? ('#cube_handoff=' + encodeURIComponent(text)) : '';
+        const targetUrl = baseUrl + hashPart;
+
+        const win = window.open(targetUrl, '_blank');
+        if (!win) {
+            flashRelay('POPUP BLOCKED — COPIED', '#ff0033');
+            return;
+        }
+        flashRelay('SENT → ' + cfg.label, '#ff0033');
     }
 
     document.querySelectorAll('[data-relay]').forEach(btn => {
-        btn.addEventListener('click', () => relayToMachine(btn.dataset.relay));
+        btn.addEventListener('click', () => relayToMachine(btn.dataset.relay, btn));
     });
 
     // ─────────────────────────────────────────────
@@ -1480,15 +1586,17 @@
         cubeFontTag.textContent = (opt ? opt.text : 'SPACE MONO').split('(')[0].trim().toUpperCase();
         wordGoalInput.value = state.wordGoal;
         ccCube.setAttribute('data-paper', state.paper);
+        document.querySelectorAll('[data-paper]').forEach(b => b.classList.toggle('is-on', b.dataset.paper === state.paper));
         slotBadge.textContent = `SLOT ${state.activeSlot}`;
         btnPlainToggle.textContent = `PLAIN TEXT: ${state.plainMode ? 'ON' : 'OFF'}`;
+        btnPlainToggle.classList.toggle('is-on', state.plainMode);
         ['A', 'B', 'C'].forEach(k => {
             const btn = document.getElementById('slotBtn' + k);
             if (!btn) return;
             btn.classList.toggle('is-on', k === state.activeSlot);
             btn.textContent = `SLOT ${k} — ${k === state.activeSlot ? 'ACTIVE' : 'STANDBY'}`;
         });
-        setCubeFace(0);
+        setCubeFace(0, true);
         updateStats();
     }
 
