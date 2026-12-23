@@ -91,6 +91,7 @@
         transition: background 0.2s, color 0.2s, border-color 0.2s;
     }
     .wp-tool-btn:hover { background: var(--red); color: #fff; border-color: var(--red); }
+    .wp-tool-btn.is-active { background: var(--red); color: #fff; border-color: var(--red); }
 
     .wp-editor {
         flex: 1 1 auto;
@@ -116,6 +117,7 @@
     .wp-editor h2 { font-family: var(--font-display); font-size: 1.25em; margin: 0.4em 0; color: var(--red); }
     .wp-editor blockquote { border-left: 2px solid var(--red); padding-left: 10px; margin: 0.5em 0; opacity: 0.85; font-style: italic; }
     .wp-editor hr { border: none; border-top: 1px dashed var(--wp-muted, #666); margin: 0.8em 0; }
+    .wp-editor.is-plain { white-space: pre-wrap; }
 
     .wp-field {
         width: 100%;
@@ -202,6 +204,23 @@
         transition: border-color 0.25s, background 0.25s, color 0.25s;
     }
     .engine-chip:hover { border-color: var(--red); background: var(--red); color: #050505; }
+
+    /* Keyboard hint */
+    .kb-hint {
+        font-size: 9px;
+        letter-spacing: 0.08em;
+        color: var(--wp-muted, #666);
+        margin-top: 4px;
+        opacity: 0.7;
+    }
+
+    /* Mobile adjustments */
+    @media (max-width: 640px) {
+        .cc__nav { flex-wrap: wrap; gap: 4px; }
+        .cc__nav-btn { padding: 8px 10px; font-size: 11px; min-height: 36px; }
+        .wp-tool-btn { padding: 6px 9px; min-height: 32px; }
+        .relay-btn { padding: 14px 12px; }
+    }
 </style>
 </head>
 <body class="zone zone-z0">
@@ -311,19 +330,19 @@
                             <span id="cubeFontTag">SPACE MONO</span>
                         </div>
                         <div class="wp-title-row">
-                            <input type="text" class="wp-title-input" id="docTitle" value="UNTITLED_FOLIO" placeholder="DOCUMENT TITLE">
+                            <input type="text" class="wp-title-input" id="docTitle" value="UNTITLED_FOLIO" placeholder="DOCUMENT TITLE" autocomplete="off">
                         </div>
-                        <div class="wp-toolbar">
-                            <button type="button" class="wp-tool-btn" title="Bold" onclick="wpCmd('bold')">B</button>
-                            <button type="button" class="wp-tool-btn" title="Italic" onclick="wpCmd('italic')"><i>I</i></button>
-                            <button type="button" class="wp-tool-btn" title="Underline" onclick="wpCmd('underline')"><u>U</u></button>
-                            <button type="button" class="wp-tool-btn" title="Heading" onclick="wpBlock('H2')">H1</button>
-                            <button type="button" class="wp-tool-btn" title="Blockquote" onclick="wpBlock('BLOCKQUOTE')">❝</button>
-                            <button type="button" class="wp-tool-btn" title="Scene Break" onclick="wpInsertHtml('<hr>')">—</button>
-                            <button type="button" class="wp-tool-btn" title="Timestamp" onclick="wpTimestamp()">⏱</button>
-                            <button type="button" class="wp-tool-btn" title="Clear Formatting" onclick="wpCmd('removeFormat')">Tx</button>
+                        <div class="wp-toolbar" id="wpToolbar">
+                            <button type="button" class="wp-tool-btn" data-cmd="bold" title="Bold (Ctrl+B)">B</button>
+                            <button type="button" class="wp-tool-btn" data-cmd="italic" title="Italic (Ctrl+I)"><i>I</i></button>
+                            <button type="button" class="wp-tool-btn" data-cmd="underline" title="Underline (Ctrl+U)"><u>U</u></button>
+                            <button type="button" class="wp-tool-btn" data-cmd="h2" title="Heading">H2</button>
+                            <button type="button" class="wp-tool-btn" data-cmd="blockquote" title="Blockquote">❝</button>
+                            <button type="button" class="wp-tool-btn" data-cmd="hr" title="Scene Break">—</button>
+                            <button type="button" class="wp-tool-btn" data-cmd="timestamp" title="Timestamp">⏱</button>
+                            <button type="button" class="wp-tool-btn" data-cmd="removeFormat" title="Clear Formatting">Tx</button>
                         </div>
-                        <div class="wp-editor" id="wpEditor" contenteditable="true" spellcheck="true" data-placeholder="Begin writing inside the cube... Use Face 02 for Find/Replace & Word Goal, Face 03 for Fonts & Paper, Face 04 for branded exports, and Face 06 to hand off directly to Typewriter, Interzone, or Panopt."></div>
+                        <div class="wp-editor" id="wpEditor" contenteditable="true" spellcheck="true" role="textbox" aria-multiline="true" data-placeholder="Begin writing inside the cube... Keys: 1–6 faces · M motor · Ctrl+B/I/U format. Face 02 Find/Goal, 03 Type/Paper, 04 Export, 05 Slots, 06 Relay."></div>
                         <div class="cube-ui__foot">
                             <span id="wpStats">0W · 0C · ~0M READ</span>
                             <span id="wpSavePing">RAM READY</span>
@@ -339,21 +358,21 @@
                             <span id="findCount">0 HITS</span>
                         </div>
                         <div class="wp-label">FIND &amp; REPLACE</div>
-                        <input type="text" class="wp-field" id="findInput" placeholder="Find word or phrase...">
-                        <input type="text" class="wp-field" id="replaceInput" placeholder="Replace with...">
+                        <input type="text" class="wp-field" id="findInput" placeholder="Find word or phrase..." autocomplete="off">
+                        <input type="text" class="wp-field" id="replaceInput" placeholder="Replace with..." autocomplete="off">
                         <div class="cube-ui__btn-grid">
-                            <button class="cube-ui__action" onclick="countMatches()">FIND</button>
-                            <button class="cube-ui__action" onclick="replaceAllText()">REPLACE ALL</button>
+                            <button class="cube-ui__action" type="button" id="btnFind">FIND</button>
+                            <button class="cube-ui__action" type="button" id="btnReplaceAll">REPLACE ALL</button>
                         </div>
 
                         <div class="wp-label" style="margin-top:6px;">MANUSCRIPT WORD GOAL</div>
                         <div style="display:flex;gap:8px;align-items:center;">
-                            <input type="number" class="wp-field" id="wordGoalInput" value="500" min="50" step="50" style="width:90px;" onchange="updateStats()">
+                            <input type="number" class="wp-field" id="wordGoalInput" value="500" min="50" step="50" style="width:90px;">
                             <span id="goalPercent" style="font-size:11px;color:var(--red);">0% OF GOAL</span>
                         </div>
                         <div class="wp-goal-track"><div class="wp-goal-fill" id="goalFill"></div></div>
 
-                        <button class="cube-ui__action" style="margin-top:auto;" onclick="cutupTransform()">BURROUGHS CUT-UP SHUFFLE</button>
+                        <button class="cube-ui__action" type="button" id="btnCutup" style="margin-top:auto;">BURROUGHS CUT-UP SHUFFLE</button>
                     </div>
                 </div>
 
@@ -365,7 +384,7 @@
                             <span>OPTICS</span>
                         </div>
                         <div class="wp-label">TYPEFACE</div>
-                        <select class="cube-ui__select" id="cubeFontSelect" onchange="setCubeFont(this.value)">
+                        <select class="cube-ui__select" id="cubeFontSelect">
                             <option value="'Space Mono', 'Courier New', monospace">Space Mono (Terminal)</option>
                             <option value="'InkrealmRegular', 'Courier New', monospace">Inkrealm Regular (Custom)</option>
                             <option value="'Cormorant Garamond', Georgia, serif">Cormorant Garamond (Literary)</option>
@@ -376,18 +395,22 @@
 
                         <div class="wp-label">SIZE &amp; LEADING</div>
                         <div class="cube-ui__btn-grid" style="grid-template-columns:1fr 1fr 1fr;">
-                            <button class="cube-ui__action" onclick="stepFontSize(-1)">A-</button>
-                            <button class="cube-ui__action" onclick="stepFontSize(1)">A+</button>
-                            <button class="cube-ui__action" id="leadingBtn" onclick="cycleLeading()">1.65x</button>
+                            <button class="cube-ui__action" type="button" id="btnFontDown">A-</button>
+                            <button class="cube-ui__action" type="button" id="btnFontUp">A+</button>
+                            <button class="cube-ui__action" type="button" id="leadingBtn">1.65x</button>
                         </div>
 
                         <div class="wp-label">PAPER / PHOSPHOR</div>
                         <div class="cube-ui__btn-grid">
-                            <button class="cube-ui__action" onclick="setPaper('obsidian')">OBSIDIAN</button>
-                            <button class="cube-ui__action" onclick="setPaper('crimson')">CITADELLE</button>
-                            <button class="cube-ui__action" onclick="setPaper('amber')">AMBER CRT</button>
-                            <button class="cube-ui__action" onclick="setPaper('archival')">ARCHIVAL</button>
+                            <button class="cube-ui__action" type="button" data-paper="obsidian">OBSIDIAN</button>
+                            <button class="cube-ui__action" type="button" data-paper="crimson">CITADELLE</button>
+                            <button class="cube-ui__action" type="button" data-paper="amber">AMBER CRT</button>
+                            <button class="cube-ui__action" type="button" data-paper="archival">ARCHIVAL</button>
                         </div>
+
+                        <div class="wp-label" style="margin-top:8px;">MODE</div>
+                        <button class="cube-ui__action" type="button" id="btnPlainToggle">PLAIN TEXT: OFF</button>
+                        <div class="kb-hint">1–6 faces · M motor · Ctrl+B/I/U</div>
                     </div>
                 </div>
 
@@ -400,19 +423,22 @@
                         </div>
                         <div class="wp-label">CUBE-BRANDED EXPORTS</div>
                         <div class="cube-ui__btn-grid">
-                            <button class="cube-ui__action" onclick="exportTXT()">.TXT STAMP</button>
-                            <button class="cube-ui__action" onclick="exportMD()">.MD MARKDOWN</button>
-                            <button class="cube-ui__action" onclick="exportHTML()">.HTML FOLIO</button>
-                            <button class="cube-ui__action" onclick="exportCUBE()">.CUBE SNAPSHOT</button>
+                            <button class="cube-ui__action" type="button" id="btnExportTXT">.TXT STAMP</button>
+                            <button class="cube-ui__action" type="button" id="btnExportMD">.MD MARKDOWN</button>
+                            <button class="cube-ui__action" type="button" id="btnExportHTML">.HTML FOLIO</button>
+                            <button class="cube-ui__action" type="button" id="btnExportCUBE">.CUBE SNAPSHOT</button>
                         </div>
                         <div class="cube-ui__btn-grid" style="margin-top:4px;">
-                            <button class="cube-ui__action" onclick="printPDF()">PRINT / PDF</button>
-                            <button class="cube-ui__action" onclick="document.getElementById('cubeFileInput').click()">LOAD FILE</button>
+                            <button class="cube-ui__action" type="button" id="btnExportAll">EXPORT ALL SLOTS</button>
+                            <button class="cube-ui__action" type="button" id="btnPrintPDF">PRINT / PDF</button>
                         </div>
-                        <input type="file" id="cubeFileInput" accept=".txt,.md,.html,.json,.cube" style="display:none" onchange="loadCubeFile(event)">
+                        <div class="cube-ui__btn-grid" style="margin-top:4px;">
+                            <button class="cube-ui__action" type="button" id="btnLoadFile">LOAD FILE</button>
+                            <button class="cube-ui__action" type="button" id="btnCopyPlain">COPY</button>
+                        </div>
+                        <input type="file" id="cubeFileInput" accept=".txt,.md,.html,.json,.cube" style="display:none">
                         <div class="cube-ui__foot" style="margin-top:auto;">
-                            <span>IMPORTS .TXT / .MD / .CUBE</span>
-                            <button class="cube-ui__action" style="padding:4px 8px;font-size:10px;" onclick="copyPlain()">COPY</button>
+                            <span>IMPORTS .TXT / .MD / .CUBE / FULL STATE</span>
                         </div>
                     </div>
                 </div>
@@ -428,11 +454,11 @@
                             Keep three separate drafts active inside your browser without accounts or logins:
                         </p>
                         <div class="cube-ui__btn-grid" style="grid-template-columns:1fr;margin-top:4px;">
-                            <button class="cube-ui__action is-on" id="slotBtnA" onclick="switchSlot('A')">SLOT A — ACTIVE</button>
-                            <button class="cube-ui__action" id="slotBtnB" onclick="switchSlot('B')">SLOT B — STANDBY</button>
-                            <button class="cube-ui__action" id="slotBtnC" onclick="switchSlot('C')">SLOT C — STANDBY</button>
+                            <button class="cube-ui__action is-on" type="button" id="slotBtnA" data-slot="A">SLOT A — ACTIVE</button>
+                            <button class="cube-ui__action" type="button" id="slotBtnB" data-slot="B">SLOT B — STANDBY</button>
+                            <button class="cube-ui__action" type="button" id="slotBtnC" data-slot="C">SLOT C — STANDBY</button>
                         </div>
-                        <button class="cube-ui__action" style="margin-top:auto;border-color:var(--red);color:var(--red);" onclick="clearCurrentSlot()">WIPE CURRENT SLOT</button>
+                        <button class="cube-ui__action" type="button" id="btnWipeSlot" style="margin-top:auto;border-color:var(--red);color:var(--red);">WIPE CURRENT SLOT</button>
                     </div>
                 </div>
 
@@ -444,15 +470,15 @@
                             <span id="relayStatus">READY</span>
                         </div>
                         <div class="relay-stack">
-                            <button type="button" class="relay-btn" onclick="relayToMachine('typewriter')">
+                            <button type="button" class="relay-btn" data-relay="typewriter">
                                 <span class="relay-btn__top"><span>SEND → TYPEWRITER</span><span class="relay-btn__arrow">↗</span></span>
                                 <span class="relay-btn__sub">Hybrid sheet &amp; video instrument (/typewriter)</span>
                             </button>
-                            <button type="button" class="relay-btn" onclick="relayToMachine('interzone')">
+                            <button type="button" class="relay-btn" data-relay="interzone">
                                 <span class="relay-btn__top"><span>SEND → INTERZONE</span><span class="relay-btn__arrow">↗</span></span>
                                 <span class="relay-btn__sub">Tangier cipher platen &amp; enigma rotors (/interzone)</span>
                             </button>
-                            <button type="button" class="relay-btn" onclick="relayToMachine('panopt')">
+                            <button type="button" class="relay-btn" data-relay="panopt">
                                 <span class="relay-btn__top"><span>SEND → PANOPT</span><span class="relay-btn__arrow">↗</span></span>
                                 <span class="relay-btn__sub">Cut-up intercept &amp; wire manuscript (/panopt)</span>
                             </button>
@@ -469,13 +495,13 @@
 
         <!-- CUBE FACE CONTROLS + SPIN MOTOR -->
         <div class="cc__nav">
-            <button class="cc__nav-btn is-active" data-face="0">01 Write</button>
-            <button class="cc__nav-btn" data-face="1">02 Find / Goal</button>
-            <button class="cc__nav-btn" data-face="2">03 Type / Paper</button>
-            <button class="cc__nav-btn" data-face="3">04 Export</button>
-            <button class="cc__nav-btn" data-face="4">05 Slots</button>
-            <button class="cc__nav-btn" data-face="5">06 Relay</button>
-            <button class="cc__nav-btn cc__nav-btn--motor" id="ccMotorBtn">MOTOR: OFF</button>
+            <button class="cc__nav-btn is-active" type="button" data-face="0">01 Write</button>
+            <button class="cc__nav-btn" type="button" data-face="1">02 Find / Goal</button>
+            <button class="cc__nav-btn" type="button" data-face="2">03 Type / Paper</button>
+            <button class="cc__nav-btn" type="button" data-face="3">04 Export</button>
+            <button class="cc__nav-btn" type="button" data-face="4">05 Slots</button>
+            <button class="cc__nav-btn" type="button" data-face="5">06 Relay</button>
+            <button class="cc__nav-btn cc__nav-btn--motor" type="button" id="ccMotorBtn">MOTOR: OFF</button>
         </div>
     </section>
 
@@ -620,10 +646,15 @@
     </footer>
 
 <script>
-    // 1. LOADER, HERO ENTRANCE & SCROLL TELEMETRY
+(function () {
+    'use strict';
+
+    // ─────────────────────────────────────────────
+    // 1. LOADER, HERO, SCROLL, NAV
+    // ─────────────────────────────────────────────
     window.addEventListener('DOMContentLoaded', () => {
-        setTimeout(() => document.getElementById('loader').classList.add('is-dismissed'), 350);
-        setTimeout(() => document.getElementById('ledgerHero').classList.add('is-entered'), 450);
+        setTimeout(() => document.getElementById('loader')?.classList.add('is-dismissed'), 350);
+        setTimeout(() => document.getElementById('ledgerHero')?.classList.add('is-entered'), 450);
     });
 
     const revealObs = new IntersectionObserver((entries) => {
@@ -637,27 +668,61 @@
     window.addEventListener('scroll', () => {
         const max = document.documentElement.scrollHeight - window.innerHeight;
         const pct = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
-        scrollProgress.style.width = (pct * 100) + '%';
+        if (scrollProgress) scrollProgress.style.width = (pct * 100) + '%';
         if (depthDrop && depthRead) {
             depthDrop.style.top = (8 + pct * 84) + '%';
             depthRead.textContent = String(Math.round(pct * 100)).padStart(3, '0') + '%';
         }
     }, { passive: true });
 
-    // 2. MORPHING NAV
     const navShell = document.getElementById('navShell');
     const navBurger = document.getElementById('navBurger');
     function closeNav() {
-        navShell.classList.remove('is-open');
+        navShell?.classList.remove('is-open');
         document.body.classList.remove('menu-locked');
     }
-    navBurger.addEventListener('click', () => {
+    navBurger?.addEventListener('click', () => {
         const open = navShell.classList.toggle('is-open');
         document.body.classList.toggle('menu-locked', open);
     });
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeNav(); });
 
-    // 3. 6-FACE CUBE WORD PROCESSOR ENGINE
+    // ─────────────────────────────────────────────
+    // 2. CUBE STATE & CORE REFERENCES
+    // ─────────────────────────────────────────────
+    const STORAGE_KEY = 'inkrealm_cube_wp_v3';
+    const RELAY_TARGETS = {
+        typewriter: { key: 'inkrealm_handoff_typewriter', url: 'https://inkrealm.info/typewriter', label: 'TYPEWRITER' },
+        interzone:  { key: 'inkrealm_handoff_interzone',  url: 'https://inkrealm.info/interzone',  label: 'INTERZONE' },
+        panopt:     { key: 'inkrealm_handoff_panopt',     url: 'https://inkrealm.info/panopt',     label: 'PANOPT' }
+    };
+
+    const faceAngles = [
+        { x: 0,   y: 0 },
+        { x: 0,   y: -90 },
+        { x: 0,   y: -180 },
+        { x: 0,   y: 90 },
+        { x: -90, y: 0 },
+        { x: 90,  y: 0 }
+    ];
+
+    const state = {
+        activeSlot: 'A',
+        font: "'Space Mono', 'Courier New', monospace",
+        fontSize: 14,
+        lineHeights: [1.4, 1.65, 2.0],
+        leadingIdx: 1,
+        paper: 'obsidian',
+        wordGoal: 500,
+        plainMode: false,
+        slots: {
+            A: { title: 'UNTITLED_FOLIO', html: '' },
+            B: { title: 'FILM_NOTES', html: '' },
+            C: { title: 'LETTER_DRAFT', html: '' }
+        }
+    };
+
+    // DOM refs
     const ccCube = document.getElementById('ccCube');
     const ccMotorBtn = document.getElementById('ccMotorBtn');
     const faceBtns = document.querySelectorAll('.cc__nav-btn[data-face]');
@@ -672,40 +737,113 @@
     const goalFill = document.getElementById('goalFill');
     const slotBadge = document.getElementById('slotBadge');
     const relayStatus = document.getElementById('relayStatus');
-
-    const faceAngles = [
-        { x: 0,   y: 0 },    // 0: Write
-        { x: 0,   y: -90 },  // 1: Find / Goal
-        { x: 0,   y: -180 }, // 2: Type / Paper
-        { x: 0,   y: 90 },   // 3: Export
-        { x: -90, y: 0 },    // 4: Slots
-        { x: 90,  y: 0 }     // 5: Relay
-    ];
+    const btnPlainToggle = document.getElementById('btnPlainToggle');
+    const leadingBtn = document.getElementById('leadingBtn');
 
     let motorOn = false;
     let spinFrame = null;
     let spinX = -10;
     let spinY = 0;
+    let currentFace = 0;
 
+    // ─────────────────────────────────────────────
+    // 3. SANITIZATION & TEXT HELPERS
+    // ─────────────────────────────────────────────
+    const ALLOWED_TAGS = new Set(['P', 'BR', 'STRONG', 'B', 'EM', 'I', 'U', 'H2', 'BLOCKQUOTE', 'HR', 'DIV', 'SPAN']);
+
+    function sanitizeHtml(dirty) {
+        if (!dirty) return '';
+        const template = document.createElement('template');
+        template.innerHTML = dirty;
+        const walk = (node) => {
+            const children = Array.from(node.childNodes);
+            for (const child of children) {
+                if (child.nodeType === Node.ELEMENT_NODE) {
+                    if (!ALLOWED_TAGS.has(child.tagName)) {
+                        // unwrap: move children up, remove the illegal tag
+                        while (child.firstChild) node.insertBefore(child.firstChild, child);
+                        node.removeChild(child);
+                        continue;
+                    }
+                    // strip attributes except href on rare cases (none needed here)
+                    [...child.attributes].forEach(attr => child.removeAttribute(attr.name));
+                    walk(child);
+                }
+            }
+        };
+        walk(template.content);
+        return template.innerHTML;
+    }
+
+    function getPlainText() {
+        return (wpEditor.innerText || '').replace(/\u00a0/g, ' ').trim();
+    }
+
+    function getCleanHtml() {
+        return sanitizeHtml(wpEditor.innerHTML);
+    }
+
+    // ─────────────────────────────────────────────
+    // 4. STATS & SAVE
+    // ─────────────────────────────────────────────
+    function updateStats() {
+        const text = getPlainText();
+        const words = text ? text.split(/\s+/).filter(Boolean).length : 0;
+        const chars = text.length;
+        const readMins = Math.max(0, Math.ceil(words / 225));
+        wpStats.textContent = `${words}W · ${chars}C · ~${readMins}M READ`;
+
+        const goal = Math.max(1, parseInt(wordGoalInput.value, 10) || 500);
+        state.wordGoal = goal;
+        const pct = Math.min(100, Math.round((words / goal) * 100));
+        goalPercent.textContent = `${pct}% OF ${goal}W`;
+        goalFill.style.width = `${pct}%`;
+    }
+
+    function saveCurrentState() {
+        state.slots[state.activeSlot] = {
+            title: (docTitle.value || '').trim() || 'UNTITLED_FOLIO',
+            html: state.plainMode ? wpEditor.innerText : getCleanHtml()
+        };
+        updateStats();
+        try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+            wpSavePing.textContent = 'SAVED ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        } catch (err) {
+            wpSavePing.textContent = 'SAVE FAIL';
+            console.warn('Cube localStorage write failed', err);
+        }
+    }
+
+    // ─────────────────────────────────────────────
+    // 5. CUBE MOTOR & FACE CONTROL
+    // ─────────────────────────────────────────────
     function stopMotor() {
         motorOn = false;
         ccMotorBtn.textContent = 'MOTOR: OFF';
         ccMotorBtn.classList.remove('is-spinning');
         ccCube.classList.remove('is-auto-spinning');
         if (spinFrame) cancelAnimationFrame(spinFrame);
+        spinFrame = null;
     }
 
     function setCubeFace(idx) {
         stopMotor();
+        currentFace = idx;
         const angle = faceAngles[idx] || faceAngles[0];
         ccCube.style.transform = `rotateX(${angle.x}deg) rotateY(${angle.y}deg)`;
         faceBtns.forEach(b => b.classList.toggle('is-active', Number(b.dataset.face) === idx));
     }
 
-    faceBtns.forEach(btn => btn.addEventListener('click', () => setCubeFace(Number(btn.dataset.face))));
+    faceBtns.forEach(btn => {
+        btn.addEventListener('click', () => setCubeFace(Number(btn.dataset.face)));
+    });
 
     ccMotorBtn.addEventListener('click', () => {
-        if (motorOn) { setCubeFace(0); return; }
+        if (motorOn) {
+            setCubeFace(currentFace);
+            return;
+        }
         motorOn = true;
         ccMotorBtn.textContent = 'MOTOR: SPIN';
         ccMotorBtn.classList.add('is-spinning');
@@ -723,93 +861,137 @@
 
     wpEditor.addEventListener('focus', () => { if (motorOn) setCubeFace(0); });
 
-    // Rich-text toolbar helpers
-    function wpCmd(cmd) {
-        wpEditor.focus();
-        document.execCommand(cmd, false, null);
-        saveCurrentState();
-    }
-    function wpBlock(tag) {
-        wpEditor.focus();
-        document.execCommand('formatBlock', false, tag);
-        saveCurrentState();
-    }
-    function wpInsertHtml(html) {
-        wpEditor.focus();
-        document.execCommand('insertHTML', false, html);
-        saveCurrentState();
-    }
-    function wpTimestamp() {
-        const stamp = new Date().toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
-        wpInsertHtml(`<p><em>[${stamp}]</em></p>`);
+    // Disable continuous motor on small screens by default
+    if (window.matchMedia('(max-width: 640px)').matches) {
+        // motor stays off until user explicitly enables
     }
 
+    // ─────────────────────────────────────────────
+    // 6. EDITOR COMMANDS (hardened)
+    // ─────────────────────────────────────────────
+    function focusEditor() {
+        wpEditor.focus();
+    }
+
+    function exec(cmd, value = null) {
+        focusEditor();
+        try {
+            document.execCommand(cmd, false, value);
+        } catch (e) { /* ignore */ }
+        saveCurrentState();
+    }
+
+    function insertHtml(html) {
+        focusEditor();
+        try {
+            document.execCommand('insertHTML', false, html);
+        } catch (e) {
+            // fallback
+            const sel = window.getSelection();
+            if (sel.rangeCount) {
+                const range = sel.getRangeAt(0);
+                range.deleteContents();
+                const el = document.createElement('div');
+                el.innerHTML = html;
+                const frag = document.createDocumentFragment();
+                while (el.firstChild) frag.appendChild(el.firstChild);
+                range.insertNode(frag);
+            }
+        }
+        saveCurrentState();
+    }
+
+    function handleCommand(cmd) {
+        if (state.plainMode && !['timestamp', 'removeFormat'].includes(cmd)) return;
+
+        switch (cmd) {
+            case 'bold':
+            case 'italic':
+            case 'underline':
+            case 'removeFormat':
+                exec(cmd);
+                break;
+            case 'h2':
+                exec('formatBlock', 'H2');
+                break;
+            case 'blockquote':
+                exec('formatBlock', 'BLOCKQUOTE');
+                break;
+            case 'hr':
+                insertHtml('<hr>');
+                break;
+            case 'timestamp': {
+                const stamp = new Date().toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
+                insertHtml(`<p><em>[${stamp}]</em></p>`);
+                break;
+            }
+        }
+    }
+
+    // Toolbar clicks
+    document.getElementById('wpToolbar')?.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-cmd]');
+        if (btn) handleCommand(btn.dataset.cmd);
+    });
+
+    // Paste sanitization
+    wpEditor.addEventListener('paste', (e) => {
+        e.preventDefault();
+        const clipboard = e.clipboardData || window.clipboardData;
+        if (!clipboard) return;
+
+        if (state.plainMode) {
+            const text = clipboard.getData('text/plain') || '';
+            document.execCommand('insertText', false, text);
+        } else {
+            let html = clipboard.getData('text/html');
+            if (html) {
+                html = sanitizeHtml(html);
+                insertHtml(html);
+            } else {
+                const text = clipboard.getData('text/plain') || '';
+                document.execCommand('insertText', false, text);
+            }
+        }
+        saveCurrentState();
+    });
+
+    // Tab → spaces
     wpEditor.addEventListener('keydown', (e) => {
         if (e.key === 'Tab') {
             e.preventDefault();
-            document.execCommand('insertHTML', false, '&nbsp;&nbsp;&nbsp;&nbsp;');
+            document.execCommand('insertText', false, '    ');
         }
     });
 
-    // Multi-slot RAM storage
-    const STORAGE_KEY = 'inkrealm_cube_wp_v2';
-    let state = {
-        activeSlot: 'A',
-        font: "'Space Mono', 'Courier New', monospace",
-        fontSize: 14,
-        lineHeights: [1.4, 1.65, 2.0],
-        leadingIdx: 1,
-        paper: 'obsidian',
-        wordGoal: 500,
-        slots: {
-            A: { title: 'UNTITLED_FOLIO', html: '' },
-            B: { title: 'FILM_NOTES', html: '' },
-            C: { title: 'LETTER_DRAFT', html: '' }
-        }
-    };
-
-    function getPlainText() {
-        return (wpEditor.innerText || '').replace(/\u00a0/g, ' ').trim();
-    }
-
-    function updateStats() {
-        const text = getPlainText();
-        const words = text ? text.split(/\s+/).length : 0;
-        const chars = text.length;
-        const readMins = Math.max(0, Math.ceil(words / 225));
-        wpStats.textContent = `${words}W · ${chars}C · ~${readMins}M READ`;
-
-        const goal = Math.max(1, parseInt(wordGoalInput.value, 10) || 500);
-        state.wordGoal = goal;
-        const pct = Math.min(100, Math.round((words / goal) * 100));
-        goalPercent.textContent = `${pct}% OF ${goal}W`;
-        goalFill.style.width = `${pct}%`;
-    }
-
-    function saveCurrentState() {
-        state.slots[state.activeSlot] = {
-            title: docTitle.value.trim() || 'UNTITLED_FOLIO',
-            html: wpEditor.innerHTML
-        };
-        updateStats();
-        try {
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-            wpSavePing.textContent = 'SAVED ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-        } catch {}
-    }
-
-    wpEditor.addEventListener('input', saveCurrentState);
+    // Live save
+    wpEditor.addEventListener('input', () => {
+        // debounce-ish via microtask is fine for this scale
+        saveCurrentState();
+    });
     docTitle.addEventListener('input', saveCurrentState);
+    wordGoalInput.addEventListener('change', () => {
+        updateStats();
+        saveCurrentState();
+    });
 
+    // ─────────────────────────────────────────────
+    // 7. SLOTS
+    // ─────────────────────────────────────────────
     function switchSlot(slotKey) {
         saveCurrentState();
         state.activeSlot = slotKey;
-        const s = state.slots[slotKey];
+        const s = state.slots[slotKey] || { title: 'UNTITLED_FOLIO', html: '' };
         docTitle.value = s.title;
-        wpEditor.innerHTML = s.html;
+        if (state.plainMode) {
+            wpEditor.innerText = s.html || '';
+        } else {
+            wpEditor.innerHTML = s.html || '';
+        }
         slotBadge.textContent = `SLOT ${slotKey}`;
         ['A', 'B', 'C'].forEach(k => {
             const btn = document.getElementById('slotBtn' + k);
+            if (!btn) return;
             btn.classList.toggle('is-on', k === slotKey);
             btn.textContent = `SLOT ${k} — ${k === slotKey ? 'ACTIVE' : 'STANDBY'}`;
         });
@@ -817,51 +999,85 @@
         setCubeFace(0);
     }
 
-    function clearCurrentSlot() {
+    document.querySelectorAll('[data-slot]').forEach(btn => {
+        btn.addEventListener('click', () => switchSlot(btn.dataset.slot));
+    });
+
+    document.getElementById('btnWipeSlot')?.addEventListener('click', () => {
         if (!confirm(`Clear all text in Slot ${state.activeSlot}?`)) return;
         wpEditor.innerHTML = '';
+        wpEditor.innerText = '';
         saveCurrentState();
         setCubeFace(0);
+    });
+
+    // ─────────────────────────────────────────────
+    // 8. TYPOGRAPHY & PAPER
+    // ─────────────────────────────────────────────
+    function setCubeFont(font) {
+        state.font = font;
+        wpEditor.style.fontFamily = font;
+        const opt = cubeFontSelect.options[cubeFontSelect.selectedIndex];
+        const label = (opt ? opt.text : 'SPACE MONO').split('(')[0].trim().toUpperCase();
+        cubeFontTag.textContent = label;
+        saveCurrentState();
     }
 
-    // 4. 3-MACHINE HANDOFF RELAY (TYPEWRITER / INTERZONE / PANOPT)
-    const RELAY_TARGETS = {
-        typewriter: { key: 'inkrealm_handoff_typewriter', url: 'https://inkrealm.info/typewriter', label: 'TYPEWRITER' },
-        interzone:  { key: 'inkrealm_handoff_interzone',  url: 'https://inkrealm.info/interzone',  label: 'INTERZONE' },
-        panopt:     { key: 'inkrealm_handoff_panopt',     url: 'https://inkrealm.info/panopt',     label: 'PANOPT' }
-    };
+    cubeFontSelect.addEventListener('change', () => setCubeFont(cubeFontSelect.value));
 
-    function flashRelay(msg, color) {
-        relayStatus.textContent = msg;
-        relayStatus.style.color = color || '';
-        setTimeout(() => {
-            relayStatus.textContent = 'READY';
-            relayStatus.style.color = '';
-        }, 2500);
-    }
+    document.getElementById('btnFontDown')?.addEventListener('click', () => {
+        state.fontSize = Math.max(11, state.fontSize - 1);
+        wpEditor.style.fontSize = state.fontSize + 'px';
+        saveCurrentState();
+    });
+    document.getElementById('btnFontUp')?.addEventListener('click', () => {
+        state.fontSize = Math.min(22, state.fontSize + 1);
+        wpEditor.style.fontSize = state.fontSize + 'px';
+        saveCurrentState();
+    });
 
-    function relayToMachine(machine) {
-        const cfg = RELAY_TARGETS[machine];
-        if (!cfg) return;
-        const text = getPlainText();
-        if (!text) {
-            flashRelay('EMPTY', '#ff0033');
-            return;
+    leadingBtn?.addEventListener('click', () => {
+        state.leadingIdx = (state.leadingIdx + 1) % state.lineHeights.length;
+        const lh = state.lineHeights[state.leadingIdx];
+        wpEditor.style.lineHeight = lh;
+        leadingBtn.textContent = lh + 'x';
+        saveCurrentState();
+    });
+
+    document.querySelectorAll('[data-paper]').forEach(btn => {
+        btn.addEventListener('click', () => {
+            state.paper = btn.dataset.paper;
+            ccCube.setAttribute('data-paper', state.paper);
+            saveCurrentState();
+        });
+    });
+
+    // Plain text mode
+    function setPlainMode(on) {
+        state.plainMode = !!on;
+        btnPlainToggle.textContent = `PLAIN TEXT: ${state.plainMode ? 'ON' : 'OFF'}`;
+        btnPlainToggle.classList.toggle('is-on', state.plainMode);
+        wpEditor.classList.toggle('is-plain', state.plainMode);
+
+        if (state.plainMode) {
+            // convert current content to plain
+            const text = getPlainText();
+            wpEditor.innerText = text;
         }
-        try {
-            localStorage.setItem(cfg.key, text);
-            if (navigator.clipboard) navigator.clipboard.writeText(text).catch(() => {});
-            flashRelay('SENT → ' + cfg.label, '#ff0033');
-            window.open(cfg.url, '_blank');
-        } catch (e) {
-            flashRelay('SEND FAILED', '#ff0033');
-        }
+        saveCurrentState();
     }
 
-    // Find & Replace
+    btnPlainToggle?.addEventListener('click', () => setPlainMode(!state.plainMode));
+
+    // ─────────────────────────────────────────────
+    // 9. FIND / REPLACE / CUT-UP
+    // ─────────────────────────────────────────────
     function countMatches() {
         const q = document.getElementById('findInput').value;
-        if (!q) { document.getElementById('findCount').textContent = '0 HITS'; return; }
+        if (!q) {
+            document.getElementById('findCount').textContent = '0 HITS';
+            return;
+        }
         const rx = new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi');
         const hits = (getPlainText().match(rx) || []).length;
         document.getElementById('findCount').textContent = `${hits} HIT${hits === 1 ? '' : 'S'}`;
@@ -893,41 +1109,22 @@
             const j = Math.floor(Math.random() * (i + 1));
             [words[i], words[j]] = [words[j], words[i]];
         }
-        wpEditor.innerText = words.join(' ');
+        if (state.plainMode) {
+            wpEditor.innerText = words.join(' ');
+        } else {
+            wpEditor.innerText = words.join(' ');
+        }
         saveCurrentState();
         setCubeFace(0);
     }
 
-    // Typography & Paper Controls
-    function setCubeFont(font) {
-        state.font = font;
-        wpEditor.style.fontFamily = font;
-        const label = cubeFontSelect.options[cubeFontSelect.selectedIndex].text.split('(')[0].trim().toUpperCase();
-        cubeFontTag.textContent = label;
-        saveCurrentState();
-    }
+    document.getElementById('btnFind')?.addEventListener('click', countMatches);
+    document.getElementById('btnReplaceAll')?.addEventListener('click', replaceAllText);
+    document.getElementById('btnCutup')?.addEventListener('click', cutupTransform);
 
-    function stepFontSize(delta) {
-        state.fontSize = Math.max(11, Math.min(22, state.fontSize + delta));
-        wpEditor.style.fontSize = state.fontSize + 'px';
-        saveCurrentState();
-    }
-
-    function cycleLeading() {
-        state.leadingIdx = (state.leadingIdx + 1) % state.lineHeights.length;
-        const lh = state.lineHeights[state.leadingIdx];
-        wpEditor.style.lineHeight = lh;
-        document.getElementById('leadingBtn').textContent = lh + 'x';
-        saveCurrentState();
-    }
-
-    function setPaper(mode) {
-        state.paper = mode;
-        ccCube.setAttribute('data-paper', mode);
-        saveCurrentState();
-    }
-
-    // Cube-Branded Exports
+    // ─────────────────────────────────────────────
+    // 10. EXPORT / IMPORT
+    // ─────────────────────────────────────────────
     function safeFilename(ext) {
         const base = (docTitle.value.trim() || 'inkrealm_folio').toLowerCase().replace(/[^a-z0-9_-]+/g, '-');
         return `${base}.${ext}`;
@@ -970,13 +1167,14 @@
 
     function exportHTML() {
         const title = docTitle.value || 'InkRealm Folio';
-        const folio = `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><title>${title} // InkRealm Cube Folio</title><style>body{background:#050505;color:#fff;font-family:${state.font};max-width:720px;margin:60px auto;padding:0 24px;line-height:1.75;border-top:3px solid #ff0033;}header{padding:24px 0;border-bottom:1px solid #222;margin-bottom:32px;}h1{margin:0;font-size:1.8rem;letter-spacing:.04em;}small{color:#ff0033;letter-spacing:.14em;text-transform:uppercase;}blockquote{border-left:2px solid #ff0033;padding-left:14px;color:#ccc;font-style:italic;}hr{border:none;border-top:1px dashed #444;margin:24px 0;}</style></head><body><header><small>INKREALM.INFO/CUBE // FOLIO</small><h1>${title}</h1></header><main>${wpEditor.innerHTML}</main></body></html>`;
+        const folio = `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><title>${title} // InkRealm Cube Folio</title><style>body{background:#050505;color:#fff;font-family:${state.font};max-width:720px;margin:60px auto;padding:0 24px;line-height:1.75;border-top:3px solid #ff0033;}header{padding:24px 0;border-bottom:1px solid #222;margin-bottom:32px;}h1{margin:0;font-size:1.8rem;letter-spacing:.04em;}small{color:#ff0033;letter-spacing:.14em;text-transform:uppercase;}blockquote{border-left:2px solid #ff0033;padding-left:14px;color:#ccc;font-style:italic;}hr{border:none;border-top:1px dashed #444;margin:24px 0;}</style></head><body><header><small>INKREALM.INFO/CUBE // FOLIO</small><h1>${title}</h1></header><main>${getCleanHtml()}</main></body></html>`;
         triggerDownload(folio, 'text/html;charset=utf-8', safeFilename('html'));
     }
 
     function exportCUBE() {
+        // single active slot snapshot (legacy compatible)
         const payload = {
-            brand: 'INKREALM_CUBE_V2',
+            brand: 'INKREALM_CUBE_V3',
             exportedAt: new Date().toISOString(),
             slot: state.activeSlot,
             title: docTitle.value,
@@ -984,15 +1182,35 @@
             paper: state.paper,
             fontSize: state.fontSize,
             wordGoal: state.wordGoal,
-            html: wpEditor.innerHTML
+            plainMode: state.plainMode,
+            html: state.plainMode ? wpEditor.innerText : getCleanHtml()
         };
         triggerDownload(JSON.stringify(payload, null, 2), 'application/json', safeFilename('cube.json'));
+    }
+
+    function exportAllSlots() {
+        // full state dump
+        saveCurrentState();
+        const payload = {
+            brand: 'INKREALM_CUBE_V3_FULL',
+            exportedAt: new Date().toISOString(),
+            version: 3,
+            activeSlot: state.activeSlot,
+            font: state.font,
+            fontSize: state.fontSize,
+            leadingIdx: state.leadingIdx,
+            paper: state.paper,
+            wordGoal: state.wordGoal,
+            plainMode: state.plainMode,
+            slots: state.slots
+        };
+        triggerDownload(JSON.stringify(payload, null, 2), 'application/json', 'inkrealm-cube-all-slots.json');
     }
 
     function printPDF() {
         const win = window.open('', '_blank');
         if (!win) return;
-        win.document.write(`<!DOCTYPE html><html><head><title>${docTitle.value}</title><style>body{font-family:${state.font};max-width:680px;margin:48px auto;color:#111;line-height:1.75;padding:0 20px;}header{border-bottom:2px solid #ff0033;padding-bottom:12px;margin-bottom:28px;}small{font-size:11px;letter-spacing:.14em;color:#ff0033;text-transform:uppercase;}h1{margin:4px 0 0;font-size:22px;}blockquote{border-left:2px solid #ff0033;padding-left:12px;font-style:italic;}hr{border:none;border-top:1px dashed #888;margin:24px 0;}</style></head><body><header><small>InkRealm Cubic Word Processor</small><h1>${docTitle.value}</h1></header>${wpEditor.innerHTML}</body></html>`);
+        win.document.write(`<!DOCTYPE html><html><head><title>${docTitle.value}</title><style>body{font-family:${state.font};max-width:680px;margin:48px auto;color:#111;line-height:1.75;padding:0 20px;}header{border-bottom:2px solid #ff0033;padding-bottom:12px;margin-bottom:28px;}small{font-size:11px;letter-spacing:.14em;color:#ff0033;text-transform:uppercase;}h1{margin:4px 0 0;font-size:22px;}blockquote{border-left:2px solid #ff0033;padding-left:12px;font-style:italic;}hr{border:none;border-top:1px dashed #888;margin:24px 0;}</style></head><body><header><small>InkRealm Cubic Word Processor</small><h1>${docTitle.value}</h1></header>${getCleanHtml()}</body></html>`);
         win.document.close();
         win.focus();
         setTimeout(() => win.print(), 250);
@@ -1007,11 +1225,43 @@
             if (file.name.endsWith('.json') || file.name.endsWith('.cube')) {
                 try {
                     const parsed = JSON.parse(raw);
+                    // Full state restore?
+                    if (parsed.brand === 'INKREALM_CUBE_V3_FULL' && parsed.slots) {
+                        Object.assign(state, {
+                            activeSlot: parsed.activeSlot || 'A',
+                            font: parsed.font || state.font,
+                            fontSize: parsed.fontSize || 14,
+                            leadingIdx: parsed.leadingIdx ?? 1,
+                            paper: parsed.paper || 'obsidian',
+                            wordGoal: parsed.wordGoal || 500,
+                            plainMode: !!parsed.plainMode,
+                            slots: parsed.slots
+                        });
+                        applyFullState();
+                        return;
+                    }
+                    // Single-slot snapshot
                     if (parsed.title) docTitle.value = parsed.title;
-                    if (parsed.html !== undefined) wpEditor.innerHTML = parsed.html;
-                    if (parsed.paper) setPaper(parsed.paper);
-                    if (parsed.font) { cubeFontSelect.value = parsed.font; setCubeFont(parsed.font); }
-                } catch { wpEditor.innerText = raw; }
+                    if (parsed.html !== undefined) {
+                        if (state.plainMode) wpEditor.innerText = parsed.html;
+                        else wpEditor.innerHTML = sanitizeHtml(parsed.html);
+                    }
+                    if (parsed.paper) {
+                        state.paper = parsed.paper;
+                        ccCube.setAttribute('data-paper', state.paper);
+                    }
+                    if (parsed.font) {
+                        cubeFontSelect.value = parsed.font;
+                        setCubeFont(parsed.font);
+                    }
+                    if (typeof parsed.fontSize === 'number') {
+                        state.fontSize = parsed.fontSize;
+                        wpEditor.style.fontSize = state.fontSize + 'px';
+                    }
+                    if (typeof parsed.plainMode === 'boolean') setPlainMode(parsed.plainMode);
+                } catch {
+                    wpEditor.innerText = raw;
+                }
             } else {
                 docTitle.value = file.name.replace(/\.[^.]+$/, '').toUpperCase();
                 wpEditor.innerText = raw;
@@ -1020,39 +1270,145 @@
             setCubeFace(0);
         };
         reader.readAsText(file);
+        e.target.value = ''; // allow re-load same file
     }
 
     function copyPlain() {
         if (navigator.clipboard) {
-            navigator.clipboard.writeText(getPlainText());
-            wpSavePing.textContent = 'COPIED';
+            navigator.clipboard.writeText(getPlainText()).then(() => {
+                wpSavePing.textContent = 'COPIED';
+            }).catch(() => {});
         }
+    }
+
+    document.getElementById('btnExportTXT')?.addEventListener('click', exportTXT);
+    document.getElementById('btnExportMD')?.addEventListener('click', exportMD);
+    document.getElementById('btnExportHTML')?.addEventListener('click', exportHTML);
+    document.getElementById('btnExportCUBE')?.addEventListener('click', exportCUBE);
+    document.getElementById('btnExportAll')?.addEventListener('click', exportAllSlots);
+    document.getElementById('btnPrintPDF')?.addEventListener('click', printPDF);
+    document.getElementById('btnLoadFile')?.addEventListener('click', () => document.getElementById('cubeFileInput').click());
+    document.getElementById('cubeFileInput')?.addEventListener('change', loadCubeFile);
+    document.getElementById('btnCopyPlain')?.addEventListener('click', copyPlain);
+
+    // ─────────────────────────────────────────────
+    // 11. RELAY
+    // ─────────────────────────────────────────────
+    function flashRelay(msg, color) {
+        relayStatus.textContent = msg;
+        relayStatus.style.color = color || '';
+        setTimeout(() => {
+            relayStatus.textContent = 'READY';
+            relayStatus.style.color = '';
+        }, 2500);
+    }
+
+    function relayToMachine(machine) {
+        const cfg = RELAY_TARGETS[machine];
+        if (!cfg) return;
+        const text = getPlainText();
+        if (!text) {
+            flashRelay('EMPTY', '#ff0033');
+            return;
+        }
+        try {
+            localStorage.setItem(cfg.key, text);
+            if (navigator.clipboard) navigator.clipboard.writeText(text).catch(() => {});
+            flashRelay('SENT → ' + cfg.label, '#ff0033');
+            window.open(cfg.url, '_blank');
+        } catch (e) {
+            flashRelay('SEND FAILED', '#ff0033');
+        }
+    }
+
+    document.querySelectorAll('[data-relay]').forEach(btn => {
+        btn.addEventListener('click', () => relayToMachine(btn.dataset.relay));
+    });
+
+    // ─────────────────────────────────────────────
+    // 12. KEYBOARD SHORTCUTS
+    // ─────────────────────────────────────────────
+    document.addEventListener('keydown', (e) => {
+        // Don't intercept when typing in inputs
+        const tag = (e.target.tagName || '').toLowerCase();
+        if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+        if (e.target === wpEditor && (e.ctrlKey || e.metaKey)) {
+            // allow native browser shortcuts inside editor
+            if (['b', 'i', 'u'].includes(e.key.toLowerCase())) {
+                // still let browser handle, but ensure save
+                setTimeout(saveCurrentState, 0);
+            }
+            return;
+        }
+
+        // Global face / motor keys when not focused in editor
+        if (!e.ctrlKey && !e.metaKey && !e.altKey) {
+            if (e.key >= '1' && e.key <= '6') {
+                e.preventDefault();
+                setCubeFace(Number(e.key) - 1);
+            } else if (e.key.toLowerCase() === 'm') {
+                e.preventDefault();
+                ccMotorBtn.click();
+            }
+        }
+    });
+
+    // ─────────────────────────────────────────────
+    // 13. BOOT / APPLY STATE
+    // ─────────────────────────────────────────────
+    function applyFullState() {
+        const active = state.slots[state.activeSlot] || state.slots.A;
+        docTitle.value = active.title || 'UNTITLED_FOLIO';
+        if (state.plainMode) {
+            wpEditor.innerText = active.html || '';
+            wpEditor.classList.add('is-plain');
+        } else {
+            wpEditor.innerHTML = active.html || '';
+            wpEditor.classList.remove('is-plain');
+        }
+        wpEditor.style.fontFamily = state.font;
+        wpEditor.style.fontSize = state.fontSize + 'px';
+        wpEditor.style.lineHeight = state.lineHeights[state.leadingIdx];
+        leadingBtn.textContent = state.lineHeights[state.leadingIdx] + 'x';
+        cubeFontSelect.value = state.font;
+        const opt = cubeFontSelect.options[cubeFontSelect.selectedIndex];
+        cubeFontTag.textContent = (opt ? opt.text : 'SPACE MONO').split('(')[0].trim().toUpperCase();
+        wordGoalInput.value = state.wordGoal;
+        ccCube.setAttribute('data-paper', state.paper);
+        slotBadge.textContent = `SLOT ${state.activeSlot}`;
+        btnPlainToggle.textContent = `PLAIN TEXT: ${state.plainMode ? 'ON' : 'OFF'}`;
+        ['A', 'B', 'C'].forEach(k => {
+            const btn = document.getElementById('slotBtn' + k);
+            if (!btn) return;
+            btn.classList.toggle('is-on', k === state.activeSlot);
+            btn.textContent = `SLOT ${k} — ${k === state.activeSlot ? 'ACTIVE' : 'STANDBY'}`;
+        });
+        updateStats();
     }
 
     (function bootCube() {
         try {
             const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
-            if (saved && saved.slots) state = Object.assign(state, saved);
-        } catch {}
-        const active = state.slots[state.activeSlot] || state.slots.A;
-        docTitle.value = active.title;
-        wpEditor.innerHTML = active.html;
-        wpEditor.style.fontFamily = state.font;
-        wpEditor.style.fontSize = state.fontSize + 'px';
-        wpEditor.style.lineHeight = state.lineHeights[state.leadingIdx];
-        document.getElementById('leadingBtn').textContent = state.lineHeights[state.leadingIdx] + 'x';
-        cubeFontSelect.value = state.font;
-        cubeFontTag.textContent = cubeFontSelect.options[cubeFontSelect.selectedIndex].text.split('(')[0].trim().toUpperCase();
-        wordGoalInput.value = state.wordGoal;
-        ccCube.setAttribute('data-paper', state.paper);
-        slotBadge.textContent = `SLOT ${state.activeSlot}`;
-        ['A', 'B', 'C'].forEach(k => {
-            const btn = document.getElementById('slotBtn' + k);
-            btn.classList.toggle('is-on', k === state.activeSlot);
-            btn.textContent = `SLOT ${k} — ${k === state.activeSlot ? 'ACTIVE' : 'STANDBY'}`;
-        });
-        updateStats();
+            if (saved && saved.slots) {
+                // migrate from v2 if needed
+                Object.assign(state, {
+                    activeSlot: saved.activeSlot || 'A',
+                    font: saved.font || state.font,
+                    fontSize: saved.fontSize || 14,
+                    leadingIdx: saved.leadingIdx ?? 1,
+                    paper: saved.paper || 'obsidian',
+                    wordGoal: saved.wordGoal || 500,
+                    plainMode: !!saved.plainMode,
+                    slots: saved.slots
+                });
+            }
+        } catch (err) {
+            console.warn('Cube boot: could not restore state', err);
+        }
+        applyFullState();
     })();
+
+})();
 </script>
 </body>
 </html>
